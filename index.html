@@ -63,134 +63,149 @@
       </header>
 
       <section id="setup-screen" class="p" aria-label="Choose what to practise">
-        <div class="box box-kana" data-tab-box="kana">
-          <div class="l">Kana</div>
-          <div class="cols cols-2">
-            <div class="col" data-script="hiragana">
-              <button class="c sc tg" data-script-toggle="hiragana"><em>ひ</em>Hiragana</button>
-              <div class="sets-wrap">
-                <div class="sets">
-                  <button class="c st tg" data-set-toggle="hiragana basic">
-                    <em>あ</em><span>Basic</span><small>46</small></button
-                  ><button class="c st tg" data-set-toggle="hiragana voiced">
-                    <em>が</em><span>Voiced</span><small>25</small></button
-                  ><button class="c st tg" data-set-toggle="hiragana digraph">
-                    <em>きゃ</em><span>Digraphs</span><small>33</small>
-                  </button>
+        <!-- What to practise (left) and how (right); one below the other on phones. -->
+        <div class="setup-panels">
+          <div class="panel panel-what">
+            <div class="box box-kana" data-tab-box="kana">
+              <div class="l">Kana</div>
+              <div class="cols cols-2">
+                <div class="col" data-script="hiragana">
+                  <button class="c sc tg" data-script-toggle="hiragana"><em>ひ</em>Hiragana</button>
+                  <div class="sets-wrap">
+                    <div class="sets">
+                      <button class="c st tg" data-set-toggle="hiragana basic">
+                        <em>あ</em><span>Basic</span><small>46</small></button
+                      ><button class="c st tg" data-set-toggle="hiragana voiced">
+                        <em>が</em><span>Voiced</span><small>25</small></button
+                      ><button class="c st tg" data-set-toggle="hiragana digraph">
+                        <em>きゃ</em><span>Digraphs</span><small>33</small>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="col off" data-script="katakana">
+                  <button class="c sc tg" data-script-toggle="katakana"><em>カ</em>Katakana</button>
+                  <div class="sets-wrap">
+                    <div class="sets">
+                      <button class="c st tg" data-set-toggle="katakana basic">
+                        <em>ア</em><span>Basic</span><small>46</small></button
+                      ><button class="c st tg" data-set-toggle="katakana voiced">
+                        <em>ガ</em><span>Voiced</span><small>25</small></button
+                      ><button class="c st tg" data-set-toggle="katakana digraph">
+                        <em>キャ</em><span>Digraphs</span><small>33</small>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-            <div class="col off" data-script="katakana">
-              <button class="c sc tg" data-script-toggle="katakana"><em>カ</em>Katakana</button>
-              <div class="sets-wrap">
-                <div class="sets">
-                  <button class="c st tg" data-set-toggle="katakana basic">
-                    <em>ア</em><span>Basic</span><small>46</small></button
-                  ><button class="c st tg" data-set-toggle="katakana voiced">
-                    <em>ガ</em><span>Voiced</span><small>25</small></button
-                  ><button class="c st tg" data-set-toggle="katakana digraph">
-                    <em>キャ</em><span>Digraphs</span><small>33</small>
-                  </button>
+            <div class="box box-kanji" data-tab-box="kanji" hidden>
+              <div class="l">Kanji</div>
+              <div class="cols cols-1">
+                <div class="col">
+                  <div class="sets-wrap"><div class="sets" id="level-toggles"></div></div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-        <div class="box box-kanji" data-tab-box="kanji" hidden>
-          <div class="l">Kanji</div>
-          <div class="cols cols-1">
-            <div class="col">
-              <div class="sets-wrap"><div class="sets" id="level-toggles"></div></div>
+            <div class="box box-custom" data-tab-box="custom" hidden>
+              <div class="l">Books</div>
+              <div id="book-rows"></div>
+              <div class="l">Saved lists</div>
+              <div class="sets" id="custom-sets"></div>
             </div>
-          </div>
-        </div>
-        <div class="box box-custom" data-tab-box="custom" hidden>
-          <div class="l">Books</div>
-          <div id="book-rows"></div>
-          <div class="l">Saved lists</div>
-          <div class="sets" id="custom-sets"></div>
-        </div>
-        <!-- Flashcards: only on tabs that have them (setup.ts), and Ask for only where it applies. -->
-        <div id="exercise-row">
-          <div class="l">Exercise</div>
-          <div class="row">
-            <div class="seg" role="group" aria-label="Exercise">
-              <button class="c on" data-exercise="write" aria-pressed="true">Write</button
-              ><button class="c" data-exercise="flashcards" aria-pressed="false">Flashcards</button>
-            </div>
-          </div>
-        </div>
-        <div class="l">Mode</div>
-        <div class="row">
-          <div class="seg" role="group" aria-label="Mode">
-            <button class="c on" data-mode="all" aria-pressed="true">All</button
-            ><button class="c" data-mode="random" aria-pressed="false">Random</button
-            ><button class="c" data-mode="words" aria-pressed="false" id="words-mode" hidden>
-              Words
+            <div class="l">Pick characters <small class="opt">(optional)</small></div>
+            <button
+              class="c"
+              id="picker-toggle"
+              aria-expanded="false"
+              aria-controls="character-picker"
+            >
+              All characters ▾
             </button>
-          </div>
-          <div class="num" id="count-control">
-            <button id="count-minus" aria-label="Fewer">−</button
-            ><input
-              type="number"
-              id="random-count"
-              value="20"
-              min="1"
-              aria-label="Number of symbols"
-            /><button id="count-plus" aria-label="More">+</button>
-          </div>
-        </div>
-        <div id="ask-for-row" hidden>
-          <div class="l">Ask for</div>
-          <div class="row">
-            <div class="seg" role="group" aria-label="Ask for">
-              <button class="c" data-ask-for="meaning" aria-pressed="false">Meaning</button
-              ><button class="c on" data-ask-for="reading" aria-pressed="true">Reading</button>
+            <div id="character-picker" hidden></div>
+            <div id="save-list-row" hidden>
+              <div class="save-row">
+                <select id="list-main" aria-label="Main list"></select>
+                <input
+                  type="text"
+                  id="list-main-name"
+                  maxlength="40"
+                  placeholder="New main list"
+                  aria-label="Name of the new main list"
+                  autocomplete="off"
+                  hidden
+                />
+                <input
+                  type="text"
+                  id="list-name"
+                  maxlength="40"
+                  placeholder="Sublist name"
+                  aria-label="Sublist name"
+                  autocomplete="off"
+                /><button class="c" id="save-list">Save as list</button>
+              </div>
+              <p id="list-status" class="note" role="status"></p>
             </div>
           </div>
-        </div>
-        <div class="l">Pick characters <small class="opt">(optional)</small></div>
-        <button class="c" id="picker-toggle" aria-expanded="false" aria-controls="character-picker">
-          All characters ▾
-        </button>
-        <div id="character-picker" hidden></div>
-        <div id="save-list-row" hidden>
-          <div class="save-row">
-            <select id="list-main" aria-label="Main list"></select>
-            <input
-              type="text"
-              id="list-main-name"
-              maxlength="40"
-              placeholder="New main list"
-              aria-label="Name of the new main list"
-              autocomplete="off"
-              hidden
-            />
-            <input
-              type="text"
-              id="list-name"
-              maxlength="40"
-              placeholder="Sublist name"
-              aria-label="Sublist name"
-              autocomplete="off"
-            /><button class="c" id="save-list">Save as list</button>
+          <div class="panel panel-how">
+            <!-- Each setting only shows where it does something (setup.ts). -->
+            <div class="option">
+              <div class="l">Exercise</div>
+              <div class="seg" role="group" aria-label="Exercise">
+                <button class="c on" data-exercise="write" aria-pressed="true">Write</button
+                ><button class="c" data-exercise="flashcards" aria-pressed="false">
+                  Flashcards
+                </button>
+              </div>
+            </div>
+            <div class="fold" id="practise-row">
+              <div class="option">
+                <div class="l">Practise</div>
+                <div class="seg" role="group" aria-label="Practise">
+                  <button class="c on" data-practise="characters" aria-pressed="true">
+                    Characters</button
+                  ><button class="c" data-practise="words" aria-pressed="false">Words</button>
+                </div>
+              </div>
+            </div>
+            <div class="fold folded" id="ask-for-row">
+              <div class="option">
+                <div class="l">Ask for</div>
+                <div class="seg" role="group" aria-label="Ask for">
+                  <button class="c" data-ask-for="meaning" aria-pressed="false">Meaning</button
+                  ><button class="c on" data-ask-for="reading" aria-pressed="true">Reading</button>
+                </div>
+              </div>
+            </div>
+            <div class="option">
+              <div class="l">How many<small class="opt" id="count-available"></small></div>
+              <div class="num">
+                <button id="count-minus" aria-label="Fewer">−</button
+                ><input
+                  type="number"
+                  id="session-count"
+                  value="20"
+                  min="1"
+                  inputmode="numeric"
+                  aria-label="How many"
+                  aria-describedby="count-available"
+                /><button id="count-plus" aria-label="More">+</button
+                ><button class="c" id="count-all" aria-pressed="false">All</button>
+              </div>
+            </div>
+            <div class="explain">
+              <p id="setup-sentence" role="status"></p>
+              <button id="open-help" class="help-button" aria-label="What do these settings mean?">
+                ?
+              </button>
+            </div>
+            <div class="foot">
+              <span class="info" id="words-status" role="status"></span
+              ><button class="go" id="start-button">Start practice</button>
+            </div>
+            <p class="note warning" id="storage-note" role="status" hidden></p>
           </div>
-          <p id="list-status" class="note" role="status"></p>
         </div>
-        <div class="foot">
-          <span class="info" id="selection-summary" role="status"></span
-          ><button class="go" id="start-button">Start practice</button>
-        </div>
-        <p class="note warning" id="storage-note" role="status" hidden></p>
-        <p class="note" id="write-note">
-          Draw in the correct stroke order and direction. 70% or more passes, you get 3 tries, and a
-          hint counts as failed. Shortcuts: Enter/Space = check, H = hint, Esc = end session.
-        </p>
-        <p class="note" id="cards-note" hidden>
-          Pick the right answer of four. A card you get wrong comes back until you get it right.
-          Flashcards have their own results; they don't change your writing pass rates. Shortcuts:
-          1–4 = answer, Enter/Space = next, Esc = end session.
-        </p>
       </section>
 
       <section id="cards-screen" class="p session" hidden aria-label="Flashcards">
@@ -392,6 +407,16 @@
         <p>Your data stays on this device.</p>
         <div class="dialog-buttons">
           <button class="go" id="about-close">Close</button>
+        </div>
+      </div>
+    </div>
+    <!-- Filled by help.ts from the texts in text.ts. -->
+    <div id="help-overlay" class="overlay" hidden>
+      <div class="dialog about" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <h2 id="help-title" tabindex="-1"></h2>
+        <div id="help-text"></div>
+        <div class="dialog-buttons">
+          <button class="go" id="help-close">Close</button>
         </div>
       </div>
     </div>

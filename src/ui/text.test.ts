@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import packageJson from '../../package.json' with { type: 'json' };
-import { summaryText, versionLabel } from './text';
+import { setupSentence, summaryText, versionLabel } from './text';
 import { APP_VERSION } from './version';
 
 describe('the app version', () => {
@@ -10,6 +10,24 @@ describe('the app version', () => {
 
   it('is shown after the app name, in the footer and as the title of the About box', () => {
     expect(versionLabel('1.2.3')).toBe('書く (Kaku) 1.2.3');
+  });
+});
+
+describe('the sentence that explains the chosen settings', () => {
+  it('says what you see and what you do', () => {
+    expect(setupSentence('write', 'kana', 'reading')).toBe(
+      'You see the reading of a kana and draw it from memory. 3 tries; a hint counts as failed.',
+    );
+    expect(setupSentence('flashcards', 'kanjiWord', 'meaning')).toBe(
+      'You see a word in kanji and pick its meaning from 4 answers. Wrong cards come back.',
+    );
+  });
+
+  it('tells that kana ask for their reading in a mix that asks for meanings', () => {
+    expect(setupSentence('flashcards', 'mixed', 'meaning')).toContain(
+      'pick its meaning (kana: its reading)',
+    );
+    expect(setupSentence('flashcards', 'mixed', 'reading')).toContain('pick its reading from');
   });
 });
 

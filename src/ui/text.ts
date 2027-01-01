@@ -23,6 +23,7 @@ export const TEXT = {
   loading: 'Loading…',
   loadingWords: 'Loading words…',
   wordsLoadFailed: 'The word list could not be loaded. Try again.',
+  noWords: 'No words use only these characters. Select more of them.',
   wordBadge: ' · Word',
   books: {
     rtk1: { short: 'RTK 1', title: 'Remembering the Kanji 1', detail: '6th edition' },
@@ -62,7 +63,7 @@ export const TEXT = {
   resetQuestion: 'Reset all pass rates? This cannot be undone. Your settings stay as they are.',
   reset: 'Reset',
   noLists:
-    'No lists yet. On the Kana or Kanji tab, open “Pick characters”, choose some, then press “Save as list”.',
+    'Nothing saved yet. On the Kana or Kanji tab, open “Pick characters”, choose some, then press “Save as list”.',
   chooseList: 'Choose book groups or saved sublists above to practise them.',
   listNameFirst: 'Give the sublist a name first.',
   mainListNameFirst: 'Give the new main list a name first.',
@@ -114,6 +115,55 @@ export const TEXT = {
     leaveQuestion: 'End the flashcards? Cards you have answered count; the others don’t.',
     end: 'End',
     looksLike: 'Looks like',
+  },
+  /** The box behind "?" on the setup page: every setting explained. */
+  help: {
+    title: 'How it works',
+    sections: [
+      {
+        title: 'Exercise',
+        lines: [
+          'Write: you draw from memory. Your strokes are checked for shape, count, order and direction; 70% or more passes. You get 3 tries, and a hint counts as failed.',
+          'Flashcards: you see it written and pick the answer from four. A card you get wrong comes back until you get it right; only your first answer counts.',
+          'The two keep separate results: flashcards never change your writing pass rates.',
+        ],
+      },
+      {
+        title: 'Practise',
+        lines: [
+          'Characters: the kana or kanji you selected, one at a time.',
+          'Words on the Kana tab: real words written only with the kana you selected.',
+          'Words on the Kanji tab: real words written only with the kanji you selected (and kana), at the hardest JLPT level you chose or easier.',
+        ],
+      },
+      {
+        title: 'Ask for (flashcards)',
+        lines: [
+          'Meaning: what the kanji or word means in English.',
+          'Reading: how it is read. Single kana always ask for the reading, because they have no meaning.',
+        ],
+      },
+      {
+        title: 'How many',
+        lines: [
+          'The session takes that many at random from your selection, in a new order each time.',
+          'All takes everything you selected.',
+        ],
+      },
+      {
+        title: 'Pick characters',
+        lines: [
+          'Optional: leave out single characters, or save the ones you picked as a list for the Lists tab.',
+        ],
+      },
+      {
+        title: 'Keyboard shortcuts',
+        lines: [
+          'Write: Enter or Space = check, H = hint, Esc = end session.',
+          'Flashcards: 1–4 = answer, Enter or Space = next, Esc = end session.',
+        ],
+      },
+    ],
   },
   noFailed: 'No failed symbols — excellent! 🎉',
   nothingSelected: 'Nothing selected yet.',
@@ -168,7 +218,9 @@ export const sublistCountText = (count: number): string =>
   `${count} ${count === 1 ? 'sublist' : 'sublists'}`;
 
 export const deleteMainListQuestion = (name: string, sublists: number): string =>
-  `Delete the main list “${name}” and its ${sublistCountText(sublists)}?`;
+  sublists
+    ? `Delete the main list “${name}” and its ${sublistCountText(sublists)}?`
+    : `Delete the main list “${name}”?`;
 
 export const renameQuestion = (name: string): string => `New name for “${name}”:`;
 
@@ -216,19 +268,37 @@ export function backupSummary(
 
 export const importedText = (parts: readonly string[]): string => `Imported ${parts.join(', ')}.`;
 
-export const selectionSummary = (count: number): string => `${count} symbols in selection`;
+/** What is practised: one kind of character, a mix of kana and kanji, or words. */
+export type PractisedKind = 'kana' | 'kanji' | 'mixed' | 'kanaWord' | 'kanjiWord';
 
-export const wordsSummary = (words: number, kana: number): string =>
-  `${words} ${words === 1 ? 'word uses' : 'words use'} only these ${kana} kana`;
-
-/**
- * E.g. "127 N5 words use only these 79 kanji (and kana)", or "N5–N4 words" for two levels. With
- * N1 (or no level) every word counts, so no level is named.
- */
-export const kanjiWordsSummary = (words: number, kanji: number, hardest: number | null): string => {
-  const levels = hardest === null || hardest === 1 ? '' : hardest === 5 ? 'N5 ' : `N5–N${hardest} `;
-  return `${words} ${levels}${words === 1 ? 'word uses' : 'words use'} only these ${kanji} kanji (and kana)`;
+const WRITE_SENTENCE: Record<PractisedKind, string> = {
+  kana: 'You see the reading of a kana and draw it from memory.',
+  kanji: 'You see the meaning of a kanji and draw it from memory.',
+  mixed: 'You see the reading of a kana or the meaning of a kanji and draw it from memory.',
+  kanaWord: 'You see the reading and meaning of a word and draw it in kana.',
+  kanjiWord: 'You see the reading and meaning of a word and draw it in kanji.',
 };
+
+const CARD_FACE: Record<PractisedKind, string> = {
+  kana: 'a kana',
+  kanji: 'a kanji',
+  mixed: 'a kana or kanji',
+  kanaWord: 'a word in kana',
+  kanjiWord: 'a word in kanji',
+};
+
+/** What the chosen settings do, in plain words; shown on the setup page above Start. */
+export function setupSentence(
+  exercise: 'write' | 'flashcards',
+  kind: PractisedKind,
+  askFor: 'meaning' | 'reading',
+): string {
+  if (exercise === 'write') return `${WRITE_SENTENCE[kind]} 3 tries; a hint counts as failed.`;
+  const asked = kind === 'mixed' && askFor === 'meaning' ? 'meaning (kana: its reading)' : askFor;
+  return `You see ${CARD_FACE[kind]} and pick its ${asked} from 4 answers. Wrong cards come back.`;
+}
+
+export const availableText = (available: number): string => `of ${available}`;
 
 /** The stroke count told by the first press of Hint; digraphs list each character. */
 export const strokeCountText = (counts: readonly number[]): string => {

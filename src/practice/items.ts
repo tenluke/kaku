@@ -112,14 +112,12 @@ export function shuffled<T>(items: readonly T[], random: () => number = Math.ran
   return copy;
 }
 
-/** Practice order: all items shuffled, or (Random mode) only `count` of them. */
+/** What a session practises, in random order: `count` of the items (all of them at most). */
 export function sessionItems(
   pool: readonly PracticeItem[],
-  mode: 'all' | 'random',
   count: number,
   random: () => number = Math.random,
 ): PracticeItem[] {
   const order = shuffled(pool, random);
-  if (mode === 'all') return order;
   return order.slice(0, Math.max(1, Math.min(order.length, Math.floor(count) || 1)));
 }

@@ -77,12 +77,11 @@ function mainListHtml(main: MainList, index: number): string {
 export function renderSavedLists(): void {
   const container = byId('custom-sets');
   const lists = store.data.lists;
-  if (!lists.length) {
-    container.innerHTML = `<p class="empty-note">${escapeHtml(TEXT.noLists)}</p>`;
-    return;
-  }
+  const howToSave = lists.some((list) => list.sublists.length)
+    ? ''
+    : `<p class="empty-note">${escapeHtml(TEXT.noLists)}</p>`;
   const scroll = [...container.querySelectorAll('.book-groups')].map((column) => column.scrollTop);
-  container.innerHTML = `<div class="cols">${lists.map(mainListHtml).join('')}</div>`;
+  container.innerHTML = `<div class="cols">${lists.map(mainListHtml).join('')}</div>${howToSave}`;
   container.querySelectorAll('.book-groups').forEach((column, i) => {
     column.scrollTop = scroll[i] ?? 0;
   });
@@ -170,10 +169,7 @@ function deleteSub(main: MainList, sub: SubList): void {
         sublists: choice.sublists.filter((name) => name !== sub.name),
       });
     }
-    const lists = deleteSublist(store.data.lists, main.name, sub.name);
-    // The main list goes when its last sublist is deleted.
-    if (!lists.some((list) => list.name === main.name)) forgetChoice(main.name);
-    saveLists(lists);
+    saveLists(deleteSublist(store.data.lists, main.name, sub.name));
   });
 }
 

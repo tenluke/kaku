@@ -4,8 +4,10 @@ import {
   CURRENT_VERSION,
   defaultSettings,
   emptySavedData,
+  FIRST_LIST_NAME,
   readSavedData,
   VALID_ITEM_ID,
+  type SavedSettings,
 } from './savedData';
 
 const saved = (data: object) => JSON.stringify({ version: CURRENT_VERSION, ...data });
@@ -56,6 +58,7 @@ describe('readSavedData', () => {
       theme: null,
       exercise: 'write',
       askFor: 'reading',
+      takeAll: { characters: false, words: false }, // mode "random" took a number
     });
   });
 
@@ -72,6 +75,33 @@ describe('readSavedData', () => {
       const settings = { ...defaultSettings(), mode };
       expect(readSavedData(saved({ settings })).data.settings.mode).toBe(mode);
     }
+  });
+
+  it('starts with an empty main list, and keeps it empty, renamed or deleted', () => {
+    expect(emptySavedData().lists).toEqual([{ name: FIRST_LIST_NAME, sublists: [] }]);
+    const renamed = [{ name: 'Trip', sublists: [] }];
+    expect(readSavedData(saved({ lists: renamed })).data.lists).toEqual(renamed);
+    expect(readSavedData(saved({ lists: [] })).data.lists).toEqual([]);
+  });
+
+  it('reads from the mode whether older settings take all characters', () => {
+    const older: Partial<SavedSettings> = defaultSettings();
+    delete older.takeAll;
+    const takeAllWith = (settings: object) =>
+      readSavedData(saved({ settings: { ...older, ...settings } })).data.settings.takeAll;
+    expect(takeAllWith({ mode: 'random' })).toEqual({ characters: false, words: false });
+    expect(takeAllWith({ mode: 'all' })).toEqual({ characters: true, words: false });
+    expect(takeAllWith({ mode: 'words' })).toEqual({ characters: true, words: false });
+    expect(takeAllWith({ takeAll: 'broken' })).toEqual({ characters: true, words: false });
+  });
+
+  it('keeps the choice of all for characters and words apart', () => {
+    const settings = {
+      ...defaultSettings(),
+      mode: 'words' as const,
+      takeAll: { characters: false, words: true },
+    };
+    expect(readSavedData(saved({ settings })).data.settings.takeAll).toEqual(settings.takeAll);
   });
 
   it('reads which RTK groups are chosen, dropping broken entries and unknown books', () => {
