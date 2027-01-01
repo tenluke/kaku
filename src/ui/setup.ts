@@ -32,7 +32,14 @@ import {
   type CountChoice,
 } from '../practice/sessionCount';
 import { kanjiWordItem, kanjiWordsUsing } from '../practice/kanjiWords';
-import { pickWords, wordItem, wordsUsing, type Word } from '../practice/words';
+import {
+  pickWordItems,
+  selectedWords,
+  wordCount,
+  type SelectedWords,
+} from '../practice/selectedWords';
+import { wordItem, type Word } from '../practice/words';
+import { CHOICES } from '../flashcards/cards';
 import type { AskFor, Exercise, SavedSettings, SubList } from '../storage/savedData';
 import { store } from './appStore';
 import { byId, escapeHtml, flashMessage, flashPress, showLastingMessage } from './dom';
@@ -85,9 +92,7 @@ const jlptKanjiIds = new Set(kanji.filter((r) => r.jlpt).map((r) => `kanji:${r.c
 const kanjiTabShows = (id: string) => jlptKanjiIds.has(id);
 const pool = (): PracticeItem[] => practicePool(tab, selection, sources());
 
-/** Words are on the Kana and Kanji tabs; the Lists tab only practises characters. */
-const hasWords = (): boolean => tab === 'kana' || tab === 'kanji';
-const practisesWords = (): boolean => wantsWords && hasWords();
+const practisesWords = (): boolean => wantsWords;
 
 const countKind = (): 'characters' | 'words' => (practisesWords() ? 'words' : 'characters');
 const countChoice = (): CountChoice => ({ wanted: wantedCount, all: takeAll[countKind()] });
@@ -119,37 +124,17 @@ export const currentSessionKind = (): SessionKind => ({
 const startLabel = (): string =>
   currentExercise() === 'flashcards' ? TEXT.startFlashcards : TEXT.startPractice;
 
-/**
- * The hardest JLPT level among these kanji (N1 is the hardest), or null if one has no level:
- * Kanji-tab words must be at this level or easier.
- */
-function hardestLevel(items: readonly PracticeItem[]): JlptLevel | null {
-  const levels = items.map((item) => item.jlpt);
-  if (!levels.length || levels.some((level) => level === undefined)) return null;
-  return Math.min(...(levels as JlptLevel[])) as JlptLevel;
-}
+const NO_WORDS: SelectedWords = { kana: [], kanji: [] };
 
-/**
- * The words the selection allows, or null while the word list is loading: on the Kana tab
- * words made of the selected kana, on the Kanji tab words written with the selected kanji.
- */
-function availableWords(): Word[] | null {
+/** The words the selection allows, or null while the word list is loading. */
+function availableWords(): SelectedWords | null {
   const words = loadedWords();
-  if (!words) return null;
-  if (tab === 'kanji') {
-    const chosen = pool();
-    return kanjiWordsUsing(
-      words,
-      new Set(chosen.flatMap((item) => item.characters)),
-      hardestLevel(chosen),
-    );
-  }
-  return wordsUsing(words, new Set(pool().map((item) => item.id)));
+  return words && selectedWords(words, pool());
 }
 
 /** What a session can be made of: characters, or the words they allow. */
 const availableCount = (): number =>
-  practisesWords() ? (availableWords()?.length ?? 0) : pool().length;
+  practisesWords() ? wordCount(availableWords() ?? NO_WORDS) : pool().length;
 
 /** Loads the word list the first time Words mode is used, then redraws. */
 function ensureWordsLoaded(): void {
@@ -187,7 +172,6 @@ function renderToggles(): void {
   document.querySelectorAll<HTMLElement>('[data-practise]').forEach((button) => {
     setPressed(button, (button.dataset.practise === 'words') === practisesWords());
   });
-  foldRow('practise-row', !hasWords());
   document.querySelectorAll<HTMLElement>('[data-exercise]').forEach((button) => {
     setPressed(button, button.dataset.exercise === currentExercise());
   });
@@ -236,6 +220,8 @@ function render(save = true): void {
   }
   renderMainListMenu();
   if (!picker.hidden) renderPicker();
+  // Lists are made on the Kana and Kanji tabs; the Lists tab is for choosing them.
+  byId('save-list-row').hidden = picker.hidden || tab === 'custom';
   pickerToggle.textContent = pickerToggleLabel(selected, total);
   byId('words-status').textContent = wordsProblem();
   byId('setup-sentence').textContent = selected
@@ -261,12 +247,11 @@ function renderCount(available: number): void {
 
 /** What the sentence above Start talks about. */
 function practisedKind(): PractisedKind {
-  if (practisesWords()) return tab === 'kanji' ? 'kanjiWord' : 'kanaWord';
   const items = pool();
   const hasKanji = items.some((item) => item.script === 'kanji');
   const hasKana = items.some((item) => item.script !== 'kanji');
-  if (hasKanji && hasKana) return 'mixed';
-  return hasKanji ? 'kanji' : 'kana';
+  const kind = hasKanji && hasKana ? 'mixed' : hasKanji ? 'kanji' : 'kana';
+  return practisesWords() ? `${kind}Word` : kind;
 }
 
 /** Why there are no words to practise (yet); nothing when there are some. */
@@ -275,7 +260,7 @@ function wordsProblem(): string {
   if (wordsFailed) return TEXT.wordsLoadFailed;
   const words = availableWords();
   if (!words) return TEXT.loadingWords;
-  return words.length || !pool().length ? '' : TEXT.noWords;
+  return wordCount(words) || !pool().length ? '' : TEXT.noWords;
 }
 
 /** Remembers the current choices, so the app opens the same way next time. */
@@ -433,7 +418,6 @@ export function refreshSetupFromStorage(): void {
 
 function setPickerOpen(isOpen: boolean): void {
   picker.hidden = !isOpen;
-  byId('save-list-row').hidden = !isOpen;
   pickerToggle.setAttribute('aria-expanded', String(isOpen));
   render();
 }
@@ -551,10 +535,8 @@ export function reloadSettings(): void {
 /** A new, freshly shuffled session with the current settings (also used by "Again"). */
 export function newSessionItems(): PracticeItem[] {
   const count = sessionCount(countChoice(), availableCount());
-  if (practisesWords()) {
-    const words = pickWords(availableWords() ?? [], count);
-    return words.map(tab === 'kanji' ? kanjiWordItem : wordItem);
-  }
+  const words = practisesWords() && availableWords();
+  if (words) return pickWordItems(words, count);
   return sessionItems(pool(), count);
 }
 
@@ -582,11 +564,15 @@ function kanjiOfSameLevels(items: readonly PracticeItem[]): PracticeItem[] {
  */
 export function flashcardPool(): PracticeItem[] {
   if (practisesWords()) {
-    const chosen = availableWords() ?? [];
-    const toItem = tab === 'kanji' ? kanjiWordItem : wordItem;
     const all = loadedWords() ?? [];
-    const words = chosen.length >= 4 ? chosen : tab === 'kanji' ? allKanjiWords(all) : all;
-    return shuffled(words).slice(0, WORD_POOL_SIZE).map(toItem);
+    const { kana, kanji } = availableWords() ?? NO_WORDS;
+    const some = (words: readonly Word[]) => shuffled(words).slice(0, WORD_POOL_SIZE);
+    return [
+      ...(kana.length ? some(kana.length >= CHOICES ? kana : all).map(wordItem) : []),
+      ...(kanji.length
+        ? some(kanji.length >= CHOICES ? kanji : allKanjiWords(all)).map(kanjiWordItem)
+        : []),
+    ];
   }
   const selected = pool();
   return [
