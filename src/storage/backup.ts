@@ -1,5 +1,6 @@
 import { mergeLists } from '../practice/customLists';
 import {
+  emptySavedData,
   readCardRates,
   readLists,
   readPassRates,
@@ -133,6 +134,19 @@ export function mergePassRates(
   return merged;
 }
 
+/** Forgets the choices of main lists that no longer exist. */
+function forgetGoneLists(data: SavedData): SavedData {
+  const names = new Set(data.lists.map((list) => list.name));
+  const listChoices = Object.fromEntries(
+    Object.entries(data.settings.listChoices).filter(([name]) => names.has(name)),
+  );
+  return { ...data, settings: { ...data.settings, listChoices } };
+}
+
+/** The data with one part as on first use; the other parts stay. */
+export const resetPart = (data: SavedData, part: BackupPart): SavedData =>
+  forgetGoneLists({ ...data, [part]: emptySavedData()[part] });
+
 /** The data after importing the chosen parts. Settings are always replaced (they can't merge). */
 export function applyBackup(
   data: SavedData,
@@ -157,13 +171,5 @@ export function applyBackup(
         : mergePassRates(data.cardRates, backup.cardRates);
   }
   if (parts.includes('settings') && backup.settings) next.settings = backup.settings;
-  // Choices of main lists that are gone after the import are forgotten.
-  const names = new Set(next.lists.map((list) => list.name));
-  next.settings = {
-    ...next.settings,
-    listChoices: Object.fromEntries(
-      Object.entries(next.settings.listChoices).filter(([name]) => names.has(name)),
-    ),
-  };
-  return next;
+  return forgetGoneLists(next);
 }

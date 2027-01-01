@@ -20,6 +20,23 @@ export const PROGRESS_GROUPS: readonly ProgressGroup[] = [
   'other', // RTK Book 1 kanji outside the JLPT lists
 ];
 
+/** The types a user can choose, next to "All". */
+export type ProgressType = Exclude<ProgressGroup, 'all'>;
+export const PROGRESS_TYPES = PROGRESS_GROUPS.filter((g): g is ProgressType => g !== 'all');
+
+/**
+ * The chosen types after pressing one. None chosen means all of them, so pressing a type then
+ * shows only that one, and switching off the last one (or switching on every one) shows all.
+ */
+export function toggleType(
+  chosen: ReadonlySet<ProgressType>,
+  type: ProgressType,
+): Set<ProgressType> {
+  const next = new Set(chosen);
+  if (!next.delete(type)) next.add(type);
+  return next.size === PROGRESS_TYPES.length ? new Set() : next;
+}
+
 const allKana = (script: 'hiragana' | 'katakana'): PracticeItem[] =>
   KANA_SETS.flatMap((set) => kanaItems(script, set));
 
@@ -31,3 +48,12 @@ export function itemsInGroup(group: ProgressGroup, kanji: readonly KanjiRecord[]
   const level = Number(group.slice(1)) as JlptLevel;
   return kanji.filter((record) => record.jlpt === level).map(kanjiItem);
 }
+
+/** The characters of the chosen types in the app's own order; of all types when none is chosen. */
+export const itemsOfTypes = (
+  chosen: ReadonlySet<ProgressType>,
+  kanji: readonly KanjiRecord[],
+): PracticeItem[] =>
+  chosen.size
+    ? PROGRESS_TYPES.filter((type) => chosen.has(type)).flatMap((type) => itemsInGroup(type, kanji))
+    : itemsInGroup('all', kanji);

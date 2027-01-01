@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import packageJson from '../../package.json' with { type: 'json' };
-import { setupSentence, summaryText, versionLabel } from './text';
+import { setupSentence, summaryText, versionLabel, weakestListName } from './text';
 import { APP_VERSION } from './version';
 
 describe('the app version', () => {
@@ -44,5 +44,19 @@ describe('the results summary', () => {
 
   it('leaves it out for flashcards, where it would only repeat the score', () => {
     expect(summaryText(summary, true)).toBe('3 of 5 passed');
+  });
+});
+
+describe('the name of a list with the weakest characters', () => {
+  const date = '2027-01-01';
+
+  it('is the chosen types and the date', () => {
+    expect(weakestListName(['hiragana', 'n2'], date)).toBe('Hiragana, N2 · 2027-01-01');
+    expect(weakestListName([], date)).toBe('All · 2027-01-01');
+  });
+
+  it('counts the types that do not fit, and always keeps the date', () => {
+    const name = weakestListName(['hiragana', 'katakana', 'n5', 'n4', 'n3', 'n2'], date);
+    expect(name).toBe('Hiragana, Katakana +4 · 2027-01-01');
   });
 });

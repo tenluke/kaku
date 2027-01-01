@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyBackup, buildBackup, mergePassRates, parseBackup } from './backup';
+import { applyBackup, buildBackup, mergePassRates, parseBackup, resetPart } from './backup';
 import { defaultSettings, emptySavedData, type MainList, type SavedData } from './savedData';
 
 const known = new Set(['hiragana:あ', 'hiragana:い', 'kanji:日', 'kanji:月']);
@@ -149,5 +149,23 @@ describe('flashcard results in backups', () => {
     });
     const parsed = parseBackup(text, known);
     expect(parsed.ok && parsed.backup.skipped).toBe(1);
+  });
+});
+
+describe('resetPart', () => {
+  it('puts one kind of data back to first use, and keeps the rest', () => {
+    const data = { ...myData(), cardRates: { 'reading:hiragana:あ': entry(3, 10) } };
+    const noRates = resetPart(data, 'passRates');
+    expect(noRates).toEqual({ ...data, passRates: {} });
+    expect(resetPart(data, 'cardRates')).toEqual({ ...data, cardRates: {} });
+    expect(resetPart(data, 'settings').settings).toEqual(defaultSettings());
+    expect(resetPart(data, 'settings').lists).toEqual(data.lists);
+  });
+
+  it('forgets which lists were chosen when the lists are reset', () => {
+    const next = resetPart(myData(), 'lists');
+    expect(next.lists).toEqual(emptySavedData().lists);
+    expect(next.settings.listChoices).toEqual({});
+    expect(next.settings.count).toBe(7);
   });
 });
