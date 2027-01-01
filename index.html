@@ -263,7 +263,12 @@
       </section>
 
       <section id="progress-screen" class="p" hidden aria-labelledby="progress-title">
-        <h2 class="screen-title" id="progress-title">Progress</h2>
+        <div class="title-row">
+          <h2 class="screen-title" id="progress-title">Progress</h2>
+          <button class="help-button" id="open-progress-help" aria-label="How does progress work?">
+            ?
+          </button>
+        </div>
         <div class="progress-tabs" id="progress-groups" role="group" aria-label="Show"></div>
         <div class="summary-card">
           <div class="ring" id="progress-ring"><span id="progress-ring-text">–</span></div>
@@ -271,21 +276,18 @@
         </div>
         <div class="row action-row">
           <button class="go" id="practise-weakest">Practise weakest</button>
-          <button class="c" id="save-weakest">Save weakest as list</button>
-          <button class="c" id="reset-progress">Reset pass rates…</button>
+          <button class="c" id="save-weakest" aria-label="Save weakest as list">
+            Save as list
+          </button>
         </div>
         <p id="progress-status" class="note" role="status"></p>
-        <div class="seg" role="group" aria-label="Order">
-          <button class="c" data-progress-order="normal">Normal order</button
-          ><button class="c" data-progress-order="weakest">Weakest first</button>
+        <div class="grid-controls">
+          <div class="seg" role="group" aria-label="Order">
+            <button class="c" data-progress-order="normal">Normal</button
+            ><button class="c" data-progress-order="weakest">Weakest first</button>
+          </div>
+          <button class="c" id="show-unpractised" aria-pressed="false">Show all</button>
         </div>
-        <div class="legend" aria-hidden="true">
-          <span>0%</span><i id="legend-bar"></i><span>100%</span>
-        </div>
-        <p class="note">
-          Each character shows how many of its last 10 sessions it passed. A dashed border means it
-          was practised fewer than 3 times, so the colour is only a first guess.
-        </p>
         <div id="progress-grid" class="meter-grid"></div>
       </section>
 
@@ -348,11 +350,17 @@
         <p id="backup-status" class="note" role="status"></p>
 
         <div class="danger-zone">
-          <div class="l">Start over</div>
+          <div class="l">Reset</div>
           <p class="note">
-            Deletes your saved lists, pass rates and settings on this device, as if you opened the
-            app for the first time. Export a backup first if you might want them back.
+            Deletes a kind of data on this device, or everything, as if you opened the app for the
+            first time. Export a backup first if you might want it back.
           </p>
+          <div class="row">
+            <button class="c" data-reset="passRates">Writing pass rates…</button
+            ><button class="c" data-reset="cardRates">Flashcard results…</button
+            ><button class="c" data-reset="lists">Saved lists…</button
+            ><button class="c" data-reset="settings">Settings…</button>
+          </div>
           <div class="row"><button class="c danger" id="delete-all">Delete all data…</button></div>
         </div>
       </section>
@@ -412,6 +420,9 @@
     <div id="help-overlay" class="overlay" hidden>
       <div class="dialog about" role="dialog" aria-modal="true" aria-labelledby="help-title">
         <h2 id="help-title" tabindex="-1"></h2>
+        <div class="legend" id="help-legend" aria-hidden="true" hidden>
+          <span>0%</span><i id="legend-bar"></i><span>100%</span>
+        </div>
         <div id="help-text"></div>
         <div class="dialog-buttons">
           <button class="go" id="help-close">Close</button>

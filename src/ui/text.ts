@@ -2,7 +2,9 @@
 // Keeping it here makes wording easy to review and, later, to translate.
 
 import type { Mistake } from '../checking/scoring';
+import type { ProgressType } from '../practice/catalog';
 import type { KanaSet } from '../practice/items';
+import { MAX_LIST_NAME_LENGTH } from '../storage/savedData';
 import type { PickerGroup } from '../practice/selection';
 import type { SessionSummary } from '../practice/summary';
 
@@ -60,7 +62,29 @@ export const TEXT = {
   practiseWeakest: 'Practise weakest',
   nothingWeak: 'Nothing to review here: every practised character is at 90% or better.',
   nothingPractised: 'Practise some characters first; your weakest ones will show up here.',
-  resetQuestion: 'Reset all pass rates? This cannot be undone. Your settings stay as they are.',
+  // Short, so that they fit on two lines on a phone; the full name is for screen readers.
+  progressTypeShort: {
+    all: 'All',
+    hiragana: 'あ',
+    katakana: 'ア',
+    n5: 'N5',
+    n4: 'N4',
+    n3: 'N3',
+    n2: 'N2',
+    n1: 'N1',
+    other: 'Other',
+  },
+  /** The types in the name of a saved list. */
+  progressTypeInName: {
+    hiragana: 'Hiragana',
+    katakana: 'Katakana',
+    n5: 'N5',
+    n4: 'N4',
+    n3: 'N3',
+    n2: 'N2',
+    n1: 'N1',
+    other: 'Other kanji',
+  },
   reset: 'Reset',
   noLists:
     'Nothing saved yet. On the Kana or Kanji tab, open “Pick characters”, choose some, then press “Save as list”.',
@@ -91,7 +115,19 @@ export const TEXT = {
       'Replace your current data with the backup? What you have now in the chosen parts will be lost.',
     replace: 'Replace',
     deleteAllQuestion:
-      'Delete all your saved lists, pass rates and settings on this device? This cannot be undone.',
+      'Delete all your saved lists, pass rates, flashcard results and settings on this device? This cannot be undone.',
+    resetQuestion: {
+      passRates: 'Reset all writing pass rates? This cannot be undone.',
+      cardRates: 'Reset all flashcard results? This cannot be undone.',
+      lists: 'Delete all your saved lists? This cannot be undone.',
+      settings: 'Reset all settings, also your choices on each tab and the theme?',
+    },
+    resetDone: {
+      passRates: 'Writing pass rates reset.',
+      cardRates: 'Flashcard results reset.',
+      lists: 'Saved lists deleted.',
+      settings: 'Settings reset.',
+    },
     deleteAll: 'Delete everything',
     deletedAll: 'All data deleted. The app is as new.',
     errors: {
@@ -162,6 +198,34 @@ export const TEXT = {
         lines: [
           'Write: Enter or Space = check, H = hint, Esc = end session.',
           'Flashcards: 1–4 = answer, Enter or Space = next, Esc = end session.',
+        ],
+      },
+    ],
+  },
+  /** The box behind "?" on the Progress page, below the colour bar. */
+  progressHelp: {
+    title: 'How progress works',
+    sections: [
+      {
+        title: 'Each character',
+        lines: [
+          'The percentage is how many of its last 10 writing sessions it passed, from red (50% or less) to green (90% or more).',
+          'A dashed border means fewer than 3 sessions.',
+          'Characters you have not practised are hidden.',
+        ],
+      },
+      {
+        title: 'Types',
+        lines: [
+          'Choose one or more: あ hiragana, ア katakana, N5 to N1 kanji, and Other for kanji outside the JLPT lists.',
+        ],
+      },
+      {
+        title: 'Weakest',
+        lines: [
+          'Practise weakest starts with up to 20 characters below 90%, the weakest first.',
+          'Save as list keeps them on the Lists tab, in “Weakest”.',
+          'To reset your pass rates, open ⋯ and then Backup & transfer.',
         ],
       },
     ],
@@ -240,9 +304,23 @@ export const deleteListLabel = (name: string): string => `Delete ${name}`;
 export const deleteListQuestion = (main: string, name: string): string =>
   `Delete the sublist “${name}” from “${main}”?`;
 
-/** The sublist name for "Save weakest as list", e.g. "20 · Kanji N5 · 2026-11-12". */
-export const weakestListName = (count: number, groupLabel: string | null, date: string): string =>
-  `${count} · ${groupLabel ? `${groupLabel} · ` : ''}${date}`;
+// Below the longest allowed name, so " (2)" still fits behind it.
+const WEAKEST_NAME_LENGTH = MAX_LIST_NAME_LENGTH - 4;
+
+/**
+ * The sublist name for "Save weakest as list": the chosen types and the date, like
+ * "Hiragana, N2 · 2026-11-12". Types that don't fit are counted: "Hiragana, Katakana +3 · …".
+ */
+export function weakestListName(types: readonly ProgressType[], date: string): string {
+  const names = types.map((type) => TEXT.progressTypeInName[type]);
+  if (!names.length) return `${TEXT.all} · ${date}`;
+  for (let shown = names.length; shown > 1; shown--) {
+    const more = shown < names.length ? ` +${names.length - shown}` : '';
+    const name = `${names.slice(0, shown).join(', ')}${more} · ${date}`;
+    if (name.length <= WEAKEST_NAME_LENGTH) return name;
+  }
+  return `${names[0]}${names.length > 1 ? ` +${names.length - 1}` : ''} · ${date}`;
+}
 
 export const weakestListSavedText = (name: string): string =>
   `Saved “${name}” in Lists → Saved lists → ${TEXT.weakestMainList}.`;

@@ -6,6 +6,7 @@ import {
   buildBackup,
   MAX_BACKUP_LENGTH,
   parseBackup,
+  resetPart,
   type BackupPart,
   type ParsedBackup,
 } from '../storage/backup';
@@ -15,7 +16,7 @@ import { byId, flashMessage } from './dom';
 import { showScreen, highlightTab } from './screens';
 import { backupSummary, importedText, TEXT } from './text';
 
-/* The "Backup & transfer" screen: export, import, and "Start over" (delete all data). */
+/* The "Backup & transfer" screen: export, import, and "Reset" (one kind of data, or all). */
 
 const PART_NAMES: Record<BackupPart, string> = {
   lists: 'saved lists',
@@ -155,6 +156,17 @@ function deleteAllData(): void {
   });
 }
 
+/** Puts one kind of data back to how it was on first use. */
+function resetOne(part: BackupPart): void {
+  askConfirmation(TEXT.backup.resetQuestion[part], TEXT.reset, () => {
+    store.data = resetPart(store.data, part);
+    const saved = store.save();
+    onDataChanged();
+    renderToggles();
+    status(TEXT.backup.resetDone[part] + (saved ? '' : TEXT.notSavedWarning));
+  });
+}
+
 export function showBackup(): void {
   renderToggles();
   showScreen('backup-screen');
@@ -167,6 +179,7 @@ export function initBackup(dataChanged: () => void): void {
   byId('open-backup').addEventListener('click', showBackup);
   byId('backup-screen').addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>('button');
+    if (button?.dataset.reset) return resetOne(button.dataset.reset as BackupPart);
     if (button?.dataset.backupGroup) {
       const chosen = button.dataset.backupGroup === 'export' ? exportParts : importParts;
       const part = button.dataset.part as BackupPart;

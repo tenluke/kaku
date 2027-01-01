@@ -901,9 +901,31 @@ button {
   flex-wrap: wrap;
   margin: 0 0 12px;
 }
+/* A page title with its ? button at the other end */
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.title-row .screen-title {
+  margin: 0;
+}
+/* Order and "Show all", above the characters */
+.grid-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.grid-controls .c {
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
 .progress-tabs .c {
-  padding: 6px 12px;
-  font-size: 0.8rem;
+  min-width: 42px;
+  padding: 7px 10px;
+  font-size: 0.85rem;
   border-radius: 12px;
 }
 .summary-card {
@@ -1005,11 +1027,6 @@ button {
   flex: 1;
   height: 10px;
   border-radius: 5px;
-}
-
-/* Progress page: Reset sits next to "Practise weakest", taking only the space it needs */
-.action-row #reset-progress {
-  flex: 0 1 auto;
 }
 
 /* Custom lists: list tiles, their delete button, and the "Save as list" row */
