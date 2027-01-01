@@ -1,7 +1,7 @@
 {
   "kanjiVg": "r20260714",
-  "kanjidic2": "2026-11-23",
-  "jmdict": "2026-11-23",
+  "kanjidic2": "2027-01-01",
+  "jmdict": "2027-01-01",
   "kanjiDataCommit": "00fd7079c3890f430759536f91aa5e854ec0ca4f",
   "jlptWordsCommit": "1ad66734417aca9dbcca6b2d5ee440cb13ab3ba0",
   "kanjiCount": {
@@ -12,7 +12,7 @@
     "n1": 1232,
     "rtk1NotInJlpt": 193
   },
-  "wordCount": 20666,
+  "wordCount": 20692,
   "kanjiWordsWithJlptLevel": 6053,
   "kanaWithoutStrokes": "",
   "strokeCountMismatches": [

@@ -1,7 +1,7 @@
 {
   "name": "kaku",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Practise writing Japanese kana and kanji by drawing them from memory.",
   "license": "AGPL-3.0-or-later",
   "author": "Tenluke",
@@ -35,16 +35,16 @@
     "@types/node": "24.19.2",
     "eslint": "10.13.0",
     "eslint-config-prettier": "10.1.8",
-    "fast-xml-parser": "5.12.0",
+    "fast-xml-parser": "5.12.1",
     "globals": "17.14.0",
     "prettier": "3.9.10",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",
-    "vite": "8.3.5",
+    "vite": "8.3.8",
     "vite-plugin-singlefile": "2.3.4",
     "vitest": "5.1.0"
   },
   "overrides": {
-    "minimatch": "11.0.7"
+    "minimatch": "11.0.25"
   }
 }
