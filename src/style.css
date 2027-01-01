@@ -95,18 +95,21 @@ body {
   display: flex;
   justify-content: center;
 }
+/*
+ * The pages with the top bar use the width of a large screen (the setup page puts what and how
+ * side by side), and all have the same width, so the top bar doesn't jump between tabs.
+ * Practice and flashcards (no top bar) keep a narrower column, which is easier to follow; a
+ * word gets the full width, so even a long one fits in one row of large boxes (drawing.ts
+ * decides how many boxes fit; practice.ts sets `wide`).
+ */
 main {
   width: 100%;
-  max-width: 760px;
+  max-width: 1100px;
   padding: 16px;
 }
-/*
- * A word gets more of a wide screen, so that even a long one fits in one row of large boxes
- * (drawing.ts decides how many boxes fit; practice.ts sets `wide`). Everything else keeps the
- * narrower width, which is easier to read.
- */
-main:has(#practice-screen.wide:not([hidden])) {
-  max-width: 1100px;
+main:has(#practice-screen:not(.wide):not([hidden])),
+main:has(#cards-screen:not([hidden])) {
+  max-width: 760px;
 }
 .t {
   margin: 8px 0 10px;
@@ -200,19 +203,45 @@ button {
 }
 .seg {
   display: flex;
+  width: fit-content; /* as wide as its buttons, also on a wide page */
   padding: 4px;
   gap: 4px;
   border-radius: 16px;
   background: var(--bg);
+  position: relative;
+}
+/* The marker behind the chosen button; segments.ts says where it is, so it can slide. */
+.seg::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--marker-width, 0);
+  border-radius: 14px;
+  background: var(--red);
+  transform: translateX(var(--marker-left, 0));
+}
+.seg.sliding::before {
+  transition:
+    transform 0.25s ease,
+    width 0.25s ease;
 }
 .seg .c {
+  position: relative; /* above the marker */
   border-color: transparent;
   background: transparent;
+  transition: color 0.2s ease;
 }
 .seg .c.on {
-  background: var(--red);
   color: var(--on-accent);
   font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg.sliding::before,
+  .seg .c {
+    transition: none;
+  }
 }
 .num {
   display: flex;
@@ -1483,4 +1512,180 @@ textarea {
   width: 100%;
   max-width: 560px;
   margin: 14px auto 0;
+}
+
+/*
+ * Setup: what to practise on the left, how on the right. On a narrow screen they are one
+ * below the other. Only the right panel has an outline; the left keeps the tab's box outline
+ * off, so it isn't a box inside a box.
+ */
+.setup-panels {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.panel-how {
+  padding: 14px 16px;
+  border: 2px solid var(--ln);
+  border-radius: 22px;
+}
+.panel-how > :first-child,
+.panel-how > :first-child > .l:first-child {
+  margin-top: 0;
+}
+.panel-what .box {
+  padding: 0;
+  border: 0;
+}
+@media (min-width: 900px) {
+  .setup-panels {
+    grid-template-columns: 1.15fr 1fr;
+    gap: 26px;
+  }
+}
+/* One setting: its name and its buttons on one line. They wrap if the screen is too narrow. */
+.option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.panel-how > .option,
+.fold {
+  margin-bottom: 10px;
+}
+/* A setting that does nothing now folds away, and what is below it moves up. */
+.fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 0.25s ease,
+    margin 0.25s ease,
+    opacity 0.2s ease,
+    visibility 0s;
+}
+.fold > .option {
+  min-height: 0;
+  overflow: hidden;
+}
+.fold.folded {
+  grid-template-rows: 0fr;
+  margin-bottom: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.25s ease,
+    margin 0.25s ease,
+    opacity 0.2s ease,
+    visibility 0s linear 0.25s;
+}
+.option .l {
+  width: 84px;
+  margin: 0;
+}
+.option .l small {
+  display: block;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.option .num {
+  gap: 6px;
+}
+.option .num .c {
+  width: auto;
+  padding: 0 14px;
+  font-size: 1rem;
+}
+.option .num .c.on {
+  border-color: var(--red);
+  background: var(--chosen);
+}
+/* −, + and All light up for a moment when pressed. */
+.num button:disabled {
+  opacity: 0.45;
+}
+.num button.pressed {
+  animation: press 0.25s ease-out;
+}
+@keyframes press {
+  0%,
+  35% {
+    border-color: var(--red);
+    background: var(--chosen);
+    opacity: 1;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fold,
+  .fold.folded {
+    transition: none;
+  }
+  .num button.pressed {
+    animation-name: press-still;
+  }
+}
+@keyframes press-still {
+  0%,
+  35% {
+    border-color: var(--red);
+    background: var(--chosen);
+  }
+}
+/* What the chosen settings do, in a sentence, with a button that explains all of them. */
+.explain {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+}
+.explain p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.help-button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--ln);
+  border-radius: 50%;
+  background: var(--hi);
+  font-weight: 700;
+}
+#help-title:focus {
+  outline: none; /* focused only so reading starts there; it does nothing */
+}
+/* On phones the settings need the full width, so a line replaces the outline around them. */
+@media (max-width: 560px) {
+  .panel-how {
+    padding: 18px 0 0;
+    border-width: 2px 0 0;
+    border-radius: 0;
+  }
+  .option .seg .c {
+    padding: 10px 13px;
+  }
+  .option input[type='number'] {
+    width: 62px;
+  }
+}
+/* Small phones: a narrower edge, so a setting still fits on one line. */
+@media (max-width: 380px) {
+  #setup-screen {
+    padding: 18px 14px;
+  }
+  .option {
+    column-gap: 8px;
+  }
+  .option .l {
+    width: 74px;
+    letter-spacing: 0.08em;
+  }
+  .option .seg .c {
+    padding: 10px;
+  }
 }

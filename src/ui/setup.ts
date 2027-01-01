@@ -24,27 +24,35 @@ import {
 import { editTabFor, idsOutsideTab, saveSublist } from '../practice/customLists';
 import { loadedWords, loadWords } from '../practice/wordData';
 import { BOOK_GROUPS, initBooks, renderBooks } from './bookLists';
+import {
+  chooseCount,
+  COUNT_STEP,
+  sessionCount,
+  steppedCount,
+  type CountChoice,
+} from '../practice/sessionCount';
 import { kanjiWordItem, kanjiWordsUsing } from '../practice/kanjiWords';
 import { pickWords, wordItem, wordsUsing, type Word } from '../practice/words';
-import type { AskFor, Exercise, PracticeMode, SavedSettings, SubList } from '../storage/savedData';
+import type { AskFor, Exercise, SavedSettings, SubList } from '../storage/savedData';
 import { store } from './appStore';
-import { byId, escapeHtml, flashMessage, showLastingMessage } from './dom';
+import { byId, escapeHtml, flashMessage, flashPress, showLastingMessage } from './dom';
 import { initSavedLists, renderSavedLists } from './savedLists';
 import { highlightTab, showScreen } from './screens';
 import {
+  availableText,
   editingListText,
   listSavedText,
   pickerGroupTitle,
   pickerToggleLabel,
-  selectionSummary,
+  setupSentence,
   TEXT,
-  kanjiWordsSummary,
-  wordsSummary,
+  type PractisedKind,
 } from './text';
 
 /*
- * The setup screen: Kana, Kanji and Lists tabs, mode (All / Random, and Words on the Kana and
- * Kanji tabs), the character picker, and saving the picked characters as a sublist of a main list.
+ * The setup screen: Kana, Kanji and Lists tabs, what to practise (characters, or words on the
+ * Kana and Kanji tabs) and how many, the character picker, and saving the picked characters as a
+ * sublist of a main list.
  */
 
 const kanji = ALL_KANJI;
@@ -52,13 +60,16 @@ const kanji = ALL_KANJI;
 const saved = store.data.settings;
 const selection: Selection = selectionFromSettings(saved);
 let tab: SetupTab = saved.tab;
-let mode: PracticeMode = saved.mode;
+let wantsWords = saved.mode === 'words';
+// Characters and words share the number, but "all" is chosen for each: all 46 kana is a normal
+// session, all words with them is hundreds.
+let wantedCount = saved.count;
+const takeAll = { ...saved.takeAll };
 let exercise: Exercise = saved.exercise;
 let askFor: AskFor = saved.askFor;
 let wordsFailed = false; // the word list could not be loaded
 
-const COUNT_STEP = 5;
-const countInput = byId<HTMLInputElement>('random-count');
+const countInput = byId<HTMLInputElement>('session-count');
 const picker = byId('character-picker');
 const pickerToggle = byId('picker-toggle');
 const startButton = byId<HTMLButtonElement>('start-button');
@@ -74,9 +85,16 @@ const jlptKanjiIds = new Set(kanji.filter((r) => r.jlpt).map((r) => `kanji:${r.c
 const kanjiTabShows = (id: string) => jlptKanjiIds.has(id);
 const pool = (): PracticeItem[] => practicePool(tab, selection, sources());
 
-/** Words mode is on the Kana and Kanji tabs; the Lists tab practises at random instead. */
-const hasWordsMode = (): boolean => tab === 'kana' || tab === 'kanji';
-const currentMode = (): PracticeMode => (mode === 'words' && !hasWordsMode() ? 'random' : mode);
+/** Words are on the Kana and Kanji tabs; the Lists tab only practises characters. */
+const hasWords = (): boolean => tab === 'kana' || tab === 'kanji';
+const practisesWords = (): boolean => wantsWords && hasWords();
+
+const countKind = (): 'characters' | 'words' => (practisesWords() ? 'words' : 'characters');
+const countChoice = (): CountChoice => ({ wanted: wantedCount, all: takeAll[countKind()] });
+function setCountChoice(choice: CountChoice): void {
+  wantedCount = choice.wanted;
+  takeAll[countKind()] = choice.all;
+}
 
 /** Flashcards are on the Kana tab for now; the Kanji and Lists tabs only write. */
 const currentExercise = (): Exercise => exercise;
@@ -86,7 +104,7 @@ const currentExercise = (): Exercise => exercise;
  */
 const asksForChoice = (): boolean =>
   currentExercise() === 'flashcards' &&
-  (currentMode() === 'words' || pool().some((item) => item.script === 'kanji'));
+  (practisesWords() || pool().some((item) => item.script === 'kanji'));
 
 /** What the start button starts: writing, or flashcards asking for a meaning or reading. */
 export interface SessionKind {
@@ -129,13 +147,13 @@ function availableWords(): Word[] | null {
   return wordsUsing(words, new Set(pool().map((item) => item.id)));
 }
 
-/** What a session can be made of: characters, or in Words mode the words they allow. */
+/** What a session can be made of: characters, or the words they allow. */
 const availableCount = (): number =>
-  currentMode() === 'words' ? (availableWords()?.length ?? 0) : pool().length;
+  practisesWords() ? (availableWords()?.length ?? 0) : pool().length;
 
 /** Loads the word list the first time Words mode is used, then redraws. */
 function ensureWordsLoaded(): void {
-  if (currentMode() !== 'words' || loadedWords()) return;
+  if (!practisesWords() || loadedWords()) return;
   wordsFailed = false;
   loadWords()
     .catch(() => (wordsFailed = true))
@@ -146,6 +164,11 @@ function setPressed(button: HTMLElement, isOn: boolean): void {
   button.classList.toggle('on', isOn);
   button.setAttribute('aria-pressed', String(isOn));
 }
+
+/** Folds a setting away while it does nothing; what is below it moves along (style.css). */
+const foldRow = (id: string, isFolded: boolean): void => {
+  byId(id).classList.toggle('folded', isFolded);
+};
 
 function renderToggles(): void {
   document.querySelectorAll<HTMLElement>('[data-script-toggle]').forEach((button) => {
@@ -161,10 +184,10 @@ function renderToggles(): void {
   document.querySelectorAll<HTMLElement>('[data-level-toggle]').forEach((button) => {
     setPressed(button, selection.levels[Number(button.dataset.levelToggle) as JlptLevel]);
   });
-  document.querySelectorAll<HTMLElement>('[data-mode]').forEach((button) => {
-    setPressed(button, button.dataset.mode === currentMode());
+  document.querySelectorAll<HTMLElement>('[data-practise]').forEach((button) => {
+    setPressed(button, (button.dataset.practise === 'words') === practisesWords());
   });
-  byId('words-mode').hidden = !hasWordsMode();
+  foldRow('practise-row', !hasWords());
   document.querySelectorAll<HTMLElement>('[data-exercise]').forEach((button) => {
     setPressed(button, button.dataset.exercise === currentExercise());
   });
@@ -172,9 +195,7 @@ function renderToggles(): void {
     setPressed(button, button.dataset.askFor === askFor);
   });
   // Each setting is only shown where it does something.
-  byId('ask-for-row').hidden = !asksForChoice();
-  byId('write-note').hidden = currentExercise() !== 'write';
-  byId('cards-note').hidden = currentExercise() !== 'flashcards';
+  foldRow('ask-for-row', !asksForChoice());
   startButton.textContent = startLabel();
 }
 
@@ -207,7 +228,6 @@ function renderPicker(): void {
 function render(save = true): void {
   const selected = pool().length;
   const total = groupsItemCount();
-  const words = currentMode() === 'words' ? availableWords() : null;
   const available = availableCount();
   renderToggles();
   if (tab === 'custom') {
@@ -217,21 +237,45 @@ function render(save = true): void {
   renderMainListMenu();
   if (!picker.hidden) renderPicker();
   pickerToggle.textContent = pickerToggleLabel(selected, total);
-  byId('selection-summary').textContent = summaryText(words, selected);
-  byId('count-control').style.display = currentMode() === 'all' ? 'none' : '';
-  countInput.max = String(Math.max(1, available));
+  byId('words-status').textContent = wordsProblem();
+  byId('setup-sentence').textContent = selected
+    ? setupSentence(exercise, practisedKind(), currentSessionKind().askFor)
+    : TEXT.nothingSelected;
+  renderCount(available);
   startButton.disabled = available === 0;
   renderStorageNote();
   if (save) saveSettings();
 }
 
-function summaryText(words: Word[] | null, selected: number): string {
-  if (currentMode() !== 'words') return selectionSummary(selected);
+/** The number (never above what there is), what it is out of, and whether that is all. */
+function renderCount(available: number): void {
+  const count = sessionCount(countChoice(), available);
+  countInput.value = String(count);
+  countInput.max = String(available);
+  countInput.disabled = available === 0;
+  byId('count-available').textContent = availableText(available);
+  setPressed(byId('count-all'), available > 0 && count === available);
+  byId<HTMLButtonElement>('count-minus').disabled = count <= COUNT_STEP;
+  byId<HTMLButtonElement>('count-plus').disabled = count >= available;
+}
+
+/** What the sentence above Start talks about. */
+function practisedKind(): PractisedKind {
+  if (practisesWords()) return tab === 'kanji' ? 'kanjiWord' : 'kanaWord';
+  const items = pool();
+  const hasKanji = items.some((item) => item.script === 'kanji');
+  const hasKana = items.some((item) => item.script !== 'kanji');
+  if (hasKanji && hasKana) return 'mixed';
+  return hasKanji ? 'kanji' : 'kana';
+}
+
+/** Why there are no words to practise (yet); nothing when there are some. */
+function wordsProblem(): string {
+  if (!practisesWords()) return '';
   if (wordsFailed) return TEXT.wordsLoadFailed;
+  const words = availableWords();
   if (!words) return TEXT.loadingWords;
-  return tab === 'kanji'
-    ? kanjiWordsSummary(words.length, selected, hardestLevel(pool()))
-    : wordsSummary(words.length, selected);
+  return words.length || !pool().length ? '' : TEXT.noWords;
 }
 
 /** Remembers the current choices, so the app opens the same way next time. */
@@ -250,10 +294,11 @@ function saveSettings(): void {
       kanji: [...selection.excluded.kanji],
       custom: [...selection.excluded.custom],
     },
-    mode,
+    mode: wantsWords ? 'words' : takeAll.characters ? 'all' : 'random',
     exercise,
     askFor,
-    count: Math.max(1, Math.floor(Number(countInput.value)) || 1),
+    count: wantedCount,
+    takeAll: { ...takeAll },
     bookChoices: structuredClone(selection.bookChoices),
     theme: store.data.settings.theme, // changed by the theme switch, not here
   };
@@ -393,9 +438,23 @@ function setPickerOpen(isOpen: boolean): void {
   render();
 }
 
-function changeCount(step: number): void {
-  const next = (Number(countInput.value) || 1) + step;
-  countInput.value = String(Math.max(1, Math.min(Number(countInput.max) || 1, next)));
+function askForCount(count: number): void {
+  setCountChoice(chooseCount(countChoice(), count, availableCount()));
+  render();
+}
+
+/** − and +: to the next multiple of 5. The button flashes, as the number alone is easy to miss. */
+function stepCount(button: HTMLElement, direction: -1 | 1): void {
+  const available = availableCount();
+  flashPress(button);
+  askForCount(steppedCount(sessionCount(countChoice(), available), direction, available));
+}
+
+/** "All" takes everything; pressed again, it goes back to the number. */
+function toggleAll(): void {
+  flashPress(byId('count-all'));
+  const choice = countChoice();
+  setCountChoice({ ...choice, all: !choice.all });
   render();
 }
 
@@ -435,8 +494,8 @@ export function initSetup(onStart: (items: PracticeItem[]) => void): void {
     } else if (button.dataset.levelToggle) {
       const level = Number(button.dataset.levelToggle) as JlptLevel;
       selection.levels[level] = !selection.levels[level];
-    } else if (button.dataset.mode) {
-      mode = button.dataset.mode as PracticeMode;
+    } else if (button.dataset.practise) {
+      wantsWords = button.dataset.practise === 'words';
     } else if (button.dataset.exercise) {
       exercise = button.dataset.exercise as Exercise;
     } else if (button.dataset.askFor) {
@@ -445,8 +504,11 @@ export function initSetup(onStart: (items: PracticeItem[]) => void): void {
     render();
     ensureWordsLoaded();
   });
-  byId('count-minus').addEventListener('click', () => changeCount(-COUNT_STEP));
-  byId('count-plus').addEventListener('click', () => changeCount(COUNT_STEP));
+  const minus = byId('count-minus');
+  const plus = byId('count-plus');
+  minus.addEventListener('click', () => stepCount(minus, -1));
+  plus.addEventListener('click', () => stepCount(plus, 1));
+  byId('count-all').addEventListener('click', toggleAll);
   pickerToggle.addEventListener('click', () => setPickerOpen(picker.hidden !== false));
   picker.addEventListener('click', onPickerClick);
   initSavedLists(selection, () => render(), editSublist);
@@ -465,8 +527,7 @@ export function initSetup(onStart: (items: PracticeItem[]) => void): void {
     const items = newSessionItems();
     if (items.length) onStart(items);
   });
-  countInput.value = String(saved.count);
-  countInput.addEventListener('change', () => render());
+  countInput.addEventListener('change', () => askForCount(Number(countInput.value)));
   showSetup(tab);
 }
 
@@ -479,22 +540,22 @@ export function reloadSettings(): void {
   const settings = store.data.settings;
   Object.assign(selection, selectionFromSettings(settings));
   tab = settings.tab;
-  mode = settings.mode;
+  wantsWords = settings.mode === 'words';
+  wantedCount = settings.count;
+  Object.assign(takeAll, settings.takeAll);
   exercise = settings.exercise;
   askFor = settings.askFor;
-  countInput.value = String(settings.count);
   showLastingMessage(byId('list-status'), '');
 }
 
 /** A new, freshly shuffled session with the current settings (also used by "Again"). */
 export function newSessionItems(): PracticeItem[] {
-  const count = Number(countInput.value);
-  const modeNow = currentMode();
-  if (modeNow === 'words') {
+  const count = sessionCount(countChoice(), availableCount());
+  if (practisesWords()) {
     const words = pickWords(availableWords() ?? [], count);
     return words.map(tab === 'kanji' ? kanjiWordItem : wordItem);
   }
-  return sessionItems(pool(), modeNow, count);
+  return sessionItems(pool(), count);
 }
 
 // Enough words to find plausible wrong answers, without building cards from thousands.
@@ -520,7 +581,7 @@ function kanjiOfSameLevels(items: readonly PracticeItem[]): PracticeItem[] {
  * even if they aren't selected) and the kanji of the same JLPT levels.
  */
 export function flashcardPool(): PracticeItem[] {
-  if (currentMode() === 'words') {
+  if (practisesWords()) {
     const chosen = availableWords() ?? [];
     const toItem = tab === 'kanji' ? kanjiWordItem : wordItem;
     const all = loadedWords() ?? [];

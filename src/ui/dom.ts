@@ -33,6 +33,13 @@ export function flashMessage(element: HTMLElement, text: string, afterFade?: () 
   fadeTimers.set(element, timer);
 }
 
+/** Lights a button up for a moment (style.css), also when it is pressed again quickly. */
+export function flashPress(button: HTMLElement): void {
+  button.classList.remove('pressed');
+  void button.offsetWidth; // makes the browser notice, so the animation starts over
+  button.classList.add('pressed');
+}
+
 /** Shows a message that stays (and stops any fade in progress). */
 export function showLastingMessage(element: HTMLElement, text: string): void {
   window.clearTimeout(fadeTimers.get(element));

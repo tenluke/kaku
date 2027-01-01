@@ -14,10 +14,12 @@ import {
 } from './ui/practice';
 import { initBackup, showBackup } from './ui/backup';
 import { handleCardsKey, initCards, startCards, type CardsOutcome } from './ui/cards';
+import { closeHelp, initHelp, isHelpOpen } from './ui/help';
 import { addAppIcons } from './ui/icons';
 import { initProgress, showProgress } from './ui/progress';
 import { initResults, showResults } from './ui/results';
 import { closeMoreMenu, initMenu } from './ui/screens';
+import { initSegments } from './ui/segments';
 import { applySavedTheme, initTheme } from './ui/theme';
 import {
   currentSessionKind,
@@ -61,7 +63,7 @@ async function start(items: PracticeItem[], kind: SessionKind = lastKind): Promi
 /*
  * What "Again" on the results screen starts: the same kind of session as the one just done.
  * A session from the Kana, Kanji or Lists tab is drawn again from its settings (a new random
- * set in Random mode). "Practise weakest" and "Retry failed ones" repeat the same characters,
+ * set, unless it takes all). "Practise weakest" and "Retry failed ones" repeat the same characters,
  * shuffled again: without this, "Again" fell back to the setup tab's characters.
  */
 let itemsForAgain: () => PracticeItem[] = newSessionItems;
@@ -95,6 +97,10 @@ function onKeyDown(event: KeyboardEvent): void {
   if (event.key === 'Escape') closeMoreMenu();
   if (isAboutOpen()) {
     if (event.key === 'Escape') closeAbout();
+    return;
+  }
+  if (isHelpOpen()) {
+    if (event.key === 'Escape') closeHelp();
     return;
   }
   if (isDialogOpen()) {
@@ -141,6 +147,8 @@ onDataChangedInOtherTab(() => {
   else if (!byId('backup-screen').hidden) showBackup();
 });
 initAbout();
+initHelp();
+initSegments();
 byId('open-about').addEventListener('click', () => {
   closeMoreMenu();
   openAbout();

@@ -41,7 +41,13 @@ export interface SavedSettings {
   excluded: Record<SetupTab, string[]>;
   /** "words" is offered on the Kana and Kanji tabs; the Lists tab treats it as "random". */
   mode: PracticeMode;
+  /** How many a session takes, unless it takes all. */
   count: number;
+  /**
+   * Take everything that is selected. Chosen for characters and words apart: all 46 basic kana
+   * is a normal session, all words written with them is hundreds.
+   */
+  takeAll: { characters: boolean; words: boolean };
   /** Lists tab: which books are chosen, and which of their groups (by position). */
   bookChoices: Record<BookId, BookChoice>;
   /** Light or dark look; null until the first visit takes it from the browser (theme.ts). */
@@ -116,6 +122,7 @@ export function defaultSettings(): SavedSettings {
     excluded: { kana: [], kanji: [], custom: [] },
     mode: 'all',
     count: 20,
+    takeAll: { characters: true, words: false },
     bookChoices: { rtk1: { on: false, groups: [] } },
     theme: null,
     exercise: 'write',
@@ -123,11 +130,14 @@ export function defaultSettings(): SavedSettings {
   };
 }
 
+/** The main list a new user starts with, so there is a place ready to save into. */
+export const FIRST_LIST_NAME = 'My lists';
+
 export const emptySavedData = (): SavedData => ({
   version: CURRENT_VERSION,
   settings: defaultSettings(),
   passRates: {},
-  lists: [],
+  lists: [{ name: FIRST_LIST_NAME, sublists: [] }],
   cardRates: {},
 });
 
@@ -164,6 +174,7 @@ export function readSettings(value: unknown): SavedSettings {
   if (!isObject(value)) return fallback;
   const kanaSets = isObject(value.kanaSets) ? value.kanaSets : {};
   const excluded = isObject(value.excluded) ? value.excluded : {};
+  const takeAll = isObject(value.takeAll) ? value.takeAll : {};
   const count = value.count;
   return {
     tab: value.tab === 'kanji' || value.tab === 'custom' ? value.tab : 'kana',
@@ -186,6 +197,11 @@ export function readSettings(value: unknown): SavedSettings {
       typeof count === 'number' && Number.isInteger(count) && count >= 1 && count <= MAX_COUNT
         ? count
         : fallback.count,
+    // Settings from before `takeAll` say it with the mode: "random" took a number of characters.
+    takeAll: {
+      characters: booleanOr(takeAll.characters, value.mode !== 'random'),
+      words: booleanOr(takeAll.words, fallback.takeAll.words),
+    },
     bookChoices: readBookChoices(value.bookChoices),
     theme: value.theme === 'light' || value.theme === 'dark' ? value.theme : null,
     exercise: value.exercise === 'flashcards' ? 'flashcards' : 'write',
@@ -270,7 +286,10 @@ function readSublist(value: unknown): SubList | null {
   return name && itemIds.length ? { name, itemIds } : null;
 }
 
-/** Saved main lists: broken sublists and main lists left empty are dropped, the rest kept. */
+/**
+ * Saved main lists: broken sublists are dropped, and so are main lists that only had broken
+ * ones. A main list that was saved empty is kept.
+ */
 export function readLists(value: unknown): MainList[] {
   if (!Array.isArray(value)) return [];
   const lists: MainList[] = [];
@@ -281,7 +300,8 @@ export function readLists(value: unknown): MainList[] {
           raw.sublists.map(readSublist).filter((sub): sub is SubList => sub !== null),
         ).slice(0, MAX_SUBLISTS)
       : [];
-    if (name && sublists.length) lists.push({ name, sublists });
+    const wasEmpty = Array.isArray(raw.sublists) && raw.sublists.length === 0;
+    if (name && (sublists.length || wasEmpty)) lists.push({ name, sublists });
   }
   return uniqueByName(lists).slice(0, MAX_MAIN_LISTS);
 }
@@ -328,8 +348,9 @@ function readListChoices(value: unknown): Record<string, ListChoice> {
 }
 
 /*
- * (The settings `exercise` and `askFor`, and `cardRates`, were added with defaults, which needs
- * no new version: older saved data reads as "write", "reading" and no flashcard results.)
+ * (The settings `exercise`, `askFor` and `takeAll`, and `cardRates`, were added with defaults,
+ * which needs no new version: older saved data reads as "write", "reading", "all" as its
+ * mode says, and no flashcard results.)
  *
  * One step per old version: MIGRATIONS[n] turns version n data into version n + 1.
  * - 1 → 2: saved lists became main lists with sublists. Starting the lists fresh was agreed

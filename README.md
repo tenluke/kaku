@@ -14,6 +14,8 @@ It runs entirely in your browser. There is no account, and your data stays on yo
 - **Flashcards**: pick the meaning or reading of a kanji or a word, or the reading of a kana,
   from four answers. A card answered wrong comes back until you get it right.
 - **Hints**: first the number of strokes, then the strokes one by one, in the right order.
+- **Explained settings**: a sentence says what the chosen settings do, and **?** explains them
+  all.
 - **Lists**: save your own lists of characters, in main lists with sublists.
 - **Books**: follow _Remembering the Kanji_ 1 (6th edition) in frame order.
 - **Progress**: see how well you know each character.

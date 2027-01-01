@@ -114,10 +114,10 @@ describe('renaming and deleting', () => {
     expect(renameSublist(trip(), 'Trip', 'Day 1', 'Day 1').kind).toBe('unchanged');
   });
 
-  it('deletes a sublist, and the main list once it is empty', () => {
+  it('deletes a sublist, and keeps the main list when it is empty', () => {
     const once = deleteSublist(trip(), 'Trip', 'Day 1');
     expect(once[0]?.sublists.map((s) => s.name)).toEqual(['Day 2']);
-    expect(deleteSublist(once, 'Trip', 'Day 2')).toEqual([]);
+    expect(deleteSublist(once, 'Trip', 'Day 2')).toEqual([{ name: 'Trip', sublists: [] }]);
   });
 
   it('deletes a main list with all its sublists', () => {

@@ -103,15 +103,15 @@ describe('kanji items', () => {
 describe('sessionItems', () => {
   const pool = kanaItems('hiragana', 'basic');
 
-  it('keeps every item in All mode', () => {
-    const items = sessionItems(pool, 'all', 5);
+  it('takes every item once when asked for all of them', () => {
+    const items = sessionItems(pool, pool.length);
     expect(items).toHaveLength(46);
     expect(new Set(items.map((item) => item.id)).size).toBe(46);
   });
 
-  it('takes the chosen number in Random mode, within limits', () => {
-    expect(sessionItems(pool, 'random', 5)).toHaveLength(5);
-    expect(sessionItems(pool, 'random', 500)).toHaveLength(46);
-    expect(sessionItems(pool, 'random', 0)).toHaveLength(1);
+  it('takes the chosen number of items, within limits', () => {
+    expect(sessionItems(pool, 5)).toHaveLength(5);
+    expect(sessionItems(pool, 500)).toHaveLength(46);
+    expect(sessionItems(pool, 0)).toHaveLength(1);
   });
 });

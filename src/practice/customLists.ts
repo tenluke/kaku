@@ -10,7 +10,7 @@ import type { SetupTab } from './selection';
 /*
  * Saved lists, in two levels: main lists that hold sublists of characters. These functions
  * never change the lists they are given; they return new ones, so the caller decides when to
- * save. A main list with no sublists left is removed.
+ * save. A main list may be empty: a new user starts with one, ready to save into.
  */
 
 export type SaveOutcome =
@@ -154,15 +154,11 @@ export function renameSublist(
 export const deleteMainList = (lists: readonly MainList[], main: string): MainList[] =>
   lists.filter((list) => list.name !== main);
 
-/** Removes one sublist; its main list goes too when it has no sublists left. */
+/** Removes one sublist. Its main list stays, also when that was the last one. */
 export const deleteSublist = (lists: readonly MainList[], main: string, sub: string): MainList[] =>
-  lists
-    .map((list) =>
-      list.name === main
-        ? { ...list, sublists: list.sublists.filter((s) => s.name !== sub) }
-        : list,
-    )
-    .filter((list) => list.sublists.length > 0);
+  lists.map((list) =>
+    list.name === main ? { ...list, sublists: list.sublists.filter((s) => s.name !== sub) } : list,
+  );
 
 /** Merges incoming main lists into yours (Backup & transfer, "Merge"). */
 export function mergeLists(
