@@ -23,6 +23,10 @@ describe('the sentence that explains the chosen settings', () => {
     );
   });
 
+  it('says that the words of a mixed list are in kana or kanji', () => {
+    expect(setupSentence('write', 'mixedWord', 'reading')).toContain('draw it in kana or kanji.');
+  });
+
   it('tells that kana ask for their reading in a mix that asks for meanings', () => {
     expect(setupSentence('flashcards', 'mixed', 'meaning')).toContain(
       'pick its meaning (kana: its reading)',

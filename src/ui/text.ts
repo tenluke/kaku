@@ -134,6 +134,7 @@ export const TEXT = {
           'Characters: the kana or kanji you selected, one at a time.',
           'Words on the Kana tab: real words written only with the kana you selected.',
           'Words on the Kanji tab: real words written only with the kanji you selected (and kana), at the hardest JLPT level you chose or easier.',
+          'Words on the Lists tab: kana in your lists give words in kana, kanji give words in kanji; with both, half of each. With kanji outside the JLPT lists, words of any level can come up.',
         ],
       },
       {
@@ -153,7 +154,7 @@ export const TEXT = {
       {
         title: 'Pick characters',
         lines: [
-          'Optional: leave out single characters, or save the ones you picked as a list for the Lists tab.',
+          'Optional: leave out single characters, or save the ones you picked as a list for the Lists tab (on the Kana and Kanji tabs).',
         ],
       },
       {
@@ -269,7 +270,7 @@ export function backupSummary(
 export const importedText = (parts: readonly string[]): string => `Imported ${parts.join(', ')}.`;
 
 /** What is practised: one kind of character, a mix of kana and kanji, or words. */
-export type PractisedKind = 'kana' | 'kanji' | 'mixed' | 'kanaWord' | 'kanjiWord';
+export type PractisedKind = 'kana' | 'kanji' | 'mixed' | 'kanaWord' | 'kanjiWord' | 'mixedWord';
 
 const WRITE_SENTENCE: Record<PractisedKind, string> = {
   kana: 'You see the reading of a kana and draw it from memory.',
@@ -277,6 +278,7 @@ const WRITE_SENTENCE: Record<PractisedKind, string> = {
   mixed: 'You see the reading of a kana or the meaning of a kanji and draw it from memory.',
   kanaWord: 'You see the reading and meaning of a word and draw it in kana.',
   kanjiWord: 'You see the reading and meaning of a word and draw it in kanji.',
+  mixedWord: 'You see the reading and meaning of a word and draw it in kana or kanji.',
 };
 
 const CARD_FACE: Record<PractisedKind, string> = {
@@ -285,6 +287,7 @@ const CARD_FACE: Record<PractisedKind, string> = {
   mixed: 'a kana or kanji',
   kanaWord: 'a word in kana',
   kanjiWord: 'a word in kanji',
+  mixedWord: 'a word in kana or kanji',
 };
 
 /** What the chosen settings do, in plain words; shown on the setup page above Start. */

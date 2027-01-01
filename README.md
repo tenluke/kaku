@@ -10,7 +10,8 @@ It runs entirely in your browser. There is no account, and your data stays on yo
 - **Kana**: hiragana and katakana, including the voiced sounds and the digraphs.
 - **Kanji**: the JLPT levels N5 to N1.
 - **Words**: write real words made only of the kana you selected, or (on the Kanji tab) written
-  with the kanji you selected; a kanji word shows its reading and meaning.
+  with the kanji you selected; a kanji word shows its reading and meaning. Your lists and books
+  have words too.
 - **Flashcards**: pick the meaning or reading of a kanji or a word, or the reading of a kana,
   from four answers. A card answered wrong comes back until you get it right.
 - **Hints**: first the number of strokes, then the strokes one by one, in the right order.
