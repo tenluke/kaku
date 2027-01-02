@@ -92,3 +92,15 @@ describe('passRateColor', () => {
     expect(passRateColor(null)).toBe('var(--dim)');
   });
 });
+
+describe('saving results one by one', () => {
+  it('gives the same pass rates as saving a whole session at once', () => {
+    const results = [
+      { id: 'hiragana:あ', passed: true },
+      { id: 'hiragana:い', passed: false },
+      { id: 'hiragana:あ', passed: false },
+    ];
+    const oneByOne = results.reduce((rates, result) => recordResults(rates, [result], 5), {});
+    expect(oneByOne).toEqual(recordResults({}, results, 5));
+  });
+});

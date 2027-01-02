@@ -707,6 +707,10 @@ button {
   border: 2px solid var(--ln);
   background: var(--pn);
 }
+/* A question focuses the box itself, which isn't something to press: no focus ring. */
+.dialog:focus {
+  outline: none;
+}
 .dialog p {
   margin: 0 0 18px;
   line-height: 1.5;

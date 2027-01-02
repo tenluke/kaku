@@ -3,7 +3,7 @@ import { shuffled, type PracticeItem } from './practice/items';
 import { recordResults } from './practice/passRates';
 import { isCardRateId } from './storage/savedData';
 import { onDataChangedInOtherTab, store } from './ui/appStore';
-import { askConfirmation, closeDialogWithEscape, confirmDialog, isDialogOpen } from './ui/dialog';
+import { askConfirmation, handleDialogKey, isDialogOpen } from './ui/dialog';
 import { byId } from './ui/dom';
 import {
   handlePracticeKey,
@@ -13,7 +13,7 @@ import {
   type SessionResult,
 } from './ui/practice';
 import { initBackup, showBackup } from './ui/backup';
-import { handleCardsKey, initCards, startCards, type CardsOutcome } from './ui/cards';
+import { handleCardsKey, initCards, startCards, type CardRate } from './ui/cards';
 import { closeHelp, initHelp, isHelpOpen } from './ui/help';
 import { addAppIcons } from './ui/icons';
 import { initProgress, showProgress } from './ui/progress';
@@ -77,18 +77,28 @@ function startRepeatable(itemsFor: () => PracticeItem[], kind?: SessionKind): Pr
 /** For a fixed set of characters: each new session shuffles them again. */
 const sameCharacters = (items: readonly PracticeItem[]) => () => shuffled(items);
 
-function endSession(results: SessionResult[]): void {
-  // Results are final here ("I was right" can only be pressed before moving on).
-  store.data.passRates = recordResults(store.data.passRates, passRateResults(results), Date.now());
+/*
+ * Results are saved one by one, as soon as they are final, and not at the end of the session:
+ * a reload, the Back button or a phone closing the page must not lose what was practised.
+ */
+
+function saveWritingResult(result: SessionResult): void {
+  store.data.passRates = recordResults(store.data.passRates, passRateResults([result]), Date.now());
   store.save();
+}
+
+/** Flashcard results are kept apart from writing: picking an answer is easier than writing it. */
+function saveCardResult(rate: CardRate): void {
+  store.data.cardRates = recordResults(store.data.cardRates, [rate], Date.now(), isCardRateId);
+  store.save();
+}
+
+function endSession(results: SessionResult[]): void {
   if (results.length) showResults(results);
   else showSetup();
 }
 
-function endCards({ results, rates }: CardsOutcome): void {
-  // Flashcard results are kept apart from writing: picking an answer is easier than writing it.
-  store.data.cardRates = recordResults(store.data.cardRates, rates, Date.now(), isCardRateId);
-  store.save();
+function endCards(results: SessionResult[]): void {
   if (results.length) showResults(results, true);
   else showSetup();
 }
@@ -104,11 +114,7 @@ function onKeyDown(event: KeyboardEvent): void {
     return;
   }
   if (isDialogOpen()) {
-    if (event.key === 'Escape') closeDialogWithEscape();
-    if (event.key === 'Enter') {
-      event.preventDefault(); // or the focused button would also be pressed
-      confirmDialog();
-    }
+    handleDialogKey(event);
     return;
   }
   const typing = event.target instanceof HTMLInputElement;
@@ -124,8 +130,8 @@ initSetup((items) => {
   lastPool = flashcardPool();
   void start(items, currentSessionKind());
 });
-initPractice(endSession);
-initCards(endCards);
+initPractice(saveWritingResult, endSession);
+initCards(saveCardResult, endCards);
 initResults(
   (failedItems) => startRepeatable(sameCharacters(failedItems)),
   () => start(itemsForAgain()),

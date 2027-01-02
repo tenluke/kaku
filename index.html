@@ -430,7 +430,14 @@
       </div>
     </div>
     <div id="confirm-overlay" class="overlay" hidden>
-      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-text">
+      <div
+        class="dialog"
+        id="confirm-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-text"
+        tabindex="-1"
+      >
         <p id="confirm-text"></p>
         <input
           type="text"

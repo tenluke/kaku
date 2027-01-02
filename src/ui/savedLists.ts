@@ -14,7 +14,7 @@ import {
 } from '../storage/savedData';
 import { store } from './appStore';
 import { askConfirmation, askForText } from './dialog';
-import { byId, escapeHtml, flashMessage } from './dom';
+import { applyTileIndexes, byId, escapeHtml, flashMessage } from './dom';
 import { rollIn, rollOut, VISIBLE_TILES } from './rollout';
 import {
   deleteListLabel,
@@ -60,7 +60,7 @@ function sublistHtml(main: MainList, sub: SubList, mainIndex: number, subIndex: 
       icon('delete-sub', deleteListLabel(sub.name), '×', 'delete')
     : '';
   const far = subIndex >= VISIBLE_TILES ? ' data-far' : '';
-  return `<div class="custom-item" style="--i: ${subIndex}"${far} ${where}><button class="c st tg${isOn ? ' on' : ''}" data-list-action="toggle-sub" aria-pressed="${isOn}" title="${escapeHtml(sub.name)}"><span>${escapeHtml(sub.name)}</span><small>${sub.itemIds.length}</small></button>${icons}</div>`;
+  return `<div class="custom-item" data-i="${subIndex}"${far} ${where}><button class="c st tg${isOn ? ' on' : ''}" data-list-action="toggle-sub" aria-pressed="${isOn}" title="${escapeHtml(sub.name)}"><span>${escapeHtml(sub.name)}</span><small>${sub.itemIds.length}</small></button>${icons}</div>`;
 }
 
 function mainListHtml(main: MainList, index: number): string {
@@ -82,6 +82,7 @@ export function renderSavedLists(): void {
     : `<p class="empty-note">${escapeHtml(TEXT.noLists)}</p>`;
   const scroll = [...container.querySelectorAll('.book-groups')].map((column) => column.scrollTop);
   container.innerHTML = `<div class="cols">${lists.map(mainListHtml).join('')}</div>${howToSave}`;
+  applyTileIndexes(container);
   container.querySelectorAll('.book-groups').forEach((column, i) => {
     column.scrollTop = scroll[i] ?? 0;
   });

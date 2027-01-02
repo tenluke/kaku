@@ -56,3 +56,22 @@ export const escapeHtml = (text: string): string =>
         character
       ] as string,
   );
+
+/**
+ * True for Enter on a focused button: the browser presses that button, so a screen's own Enter
+ * shortcut must not run as well. (Buttons lose focus after a click, so the focus is only on one
+ * after moving there with Tab, or when the app put it there.)
+ */
+export const pressesFocusedButton = (event: Pick<KeyboardEvent, 'key' | 'target'>): boolean =>
+  event.key === 'Enter' && Boolean((event.target as Element | null)?.closest?.('button'));
+
+/**
+ * Sets the CSS variable --i from each `data-i` inside `container` (tiles use it to roll out
+ * one after another). Done from code, not as a style="…" attribute in the HTML, because the
+ * Content-Security-Policy (scripts/csp.ts) blocks style attributes written into the page.
+ */
+export function applyTileIndexes(container: HTMLElement): void {
+  container.querySelectorAll<HTMLElement>('[data-i]').forEach((element) => {
+    element.style.setProperty('--i', element.dataset.i ?? '0');
+  });
+}
