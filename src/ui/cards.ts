@@ -2,7 +2,7 @@ import { buildCard, lookAlikes, type AskFor, type Card } from '../flashcards/car
 import { afterAnswer } from '../flashcards/queue';
 import { shuffled, type PracticeItem } from '../practice/items';
 import { askConfirmation } from './dialog';
-import { byId, escapeHtml } from './dom';
+import { byId, escapeHtml, pressesFocusedButton } from './dom';
 import { scriptBadge, type SessionResult } from './practice';
 import { showScreen } from './screens';
 import { cardProgressText, cardVerdictText, readingsText, TEXT } from './text';
@@ -13,11 +13,10 @@ import { cardProgressText, cardVerdictText, readingsText, TEXT } from './text';
  * the session ends (src/flashcards/queue.ts). Only the first answer counts for the results.
  */
 
-/** How a session ended: each card's first answer, for the results screen and the card results. */
-export interface CardsOutcome {
-  results: SessionResult[];
-  /** For the saved flashcard results, e.g. { id: "reading:hiragana:あ", passed: true }. */
-  rates: { id: string; passed: boolean }[];
+/** A card's first answer, as it is saved, e.g. { id: "reading:hiragana:あ", passed: true }. */
+export interface CardRate {
+  id: string;
+  passed: boolean;
 }
 
 let queue: Card[] = [];
@@ -27,7 +26,8 @@ let firstAnswers = new Map<string, { card: Card; right: boolean }>();
 let answered = false;
 let lastRight = false;
 let askFor: AskFor = 'reading';
-let onEnd: (outcome: CardsOutcome) => void = () => {};
+let onFirstAnswer: (rate: CardRate) => void = () => {};
+let onEnd: (results: SessionResult[]) => void = () => {};
 
 const options = byId('card-options');
 const verdict = byId('card-verdict');
@@ -92,7 +92,10 @@ function answer(choice: string): void {
   answered = true;
   const card = currentCard();
   lastRight = choice === card.answer;
-  if (!firstAnswers.has(card.id)) firstAnswers.set(card.id, { card, right: lastRight });
+  if (!firstAnswers.has(card.id)) {
+    firstAnswers.set(card.id, { card, right: lastRight });
+    onFirstAnswer({ id: card.id, passed: lastRight });
+  }
   options.querySelectorAll<HTMLElement>('.card-option').forEach((button) => {
     const value = button.dataset.choice;
     button.classList.toggle('right', value === card.answer);
@@ -110,8 +113,8 @@ function answer(choice: string): void {
 
 function finish(): void {
   const answers = [...firstAnswers.values()];
-  onEnd({
-    results: answers.map(({ card, right }) => ({
+  onEnd(
+    answers.map(({ card, right }) => ({
       item: card.item,
       result: {
         percent: right ? 100 : 0,
@@ -121,8 +124,7 @@ function finish(): void {
         markedCorrect: false,
       },
     })),
-    rates: answers.map(({ card, right }) => ({ id: card.id, passed: right })),
-  });
+  );
 }
 
 function next(): void {
@@ -158,6 +160,7 @@ export function startCards(
 /** 1–4 answer; Enter or Space goes on once answered; Escape ends the session. */
 export function handleCardsKey(event: KeyboardEvent): void {
   if (event.key === 'Escape') return leave();
+  if (pressesFocusedButton(event)) return;
   const number = Number(event.key);
   if (Number.isInteger(number) && number >= 1 && number <= 4) {
     const button = options.querySelectorAll<HTMLElement>('.card-option')[number - 1];
@@ -168,7 +171,12 @@ export function handleCardsKey(event: KeyboardEvent): void {
   }
 }
 
-export function initCards(whenEnded: (outcome: CardsOutcome) => void): void {
+/** `whenFirstAnswer` gets each card's first answer at once, `whenEnded` all of them at the end. */
+export function initCards(
+  whenFirstAnswer: (rate: CardRate) => void,
+  whenEnded: (results: SessionResult[]) => void,
+): void {
+  onFirstAnswer = whenFirstAnswer;
   onEnd = whenEnded;
   options.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>('.card-option');

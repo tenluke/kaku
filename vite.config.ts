@@ -1,6 +1,7 @@
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { defineConfig } from 'vitest/config';
 import packageJson from './package.json' with { type: 'json' };
+import { contentSecurityPolicyPlugin } from './scripts/csp.ts';
 
 // Two builds from the same code (see README.md):
 // - `npm run build`        → dist/        the website (kanji strokes load per JLPT level)
@@ -12,7 +13,10 @@ export default defineConfig(({ mode }) => {
     // Relative paths, so the build works both on GitHub Pages (under /kaku/)
     // and when opened from disk.
     base: './',
-    plugins: singleFile ? [viteSingleFile()] : [],
+    // The policy comes last: in the single file it needs the hash of the inlined script.
+    plugins: singleFile
+      ? [viteSingleFile(), contentSecurityPolicyPlugin()]
+      : [contentSecurityPolicyPlugin()],
     // The version in package.json is the only place the app's version is written. Vite puts it
     // into the code wherever __APP_VERSION__ appears (see src/ui/version.ts).
     define: { __APP_VERSION__: JSON.stringify(packageJson.version) },

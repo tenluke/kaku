@@ -8,7 +8,7 @@ import {
 } from '../practice/books';
 import { ALL_KANJI } from '../practice/kanjiData';
 import type { Selection } from '../practice/selection';
-import { byId, escapeHtml } from './dom';
+import { applyTileIndexes, byId, escapeHtml } from './dom';
 import { rollIn, rollOut, VISIBLE_TILES } from './rollout';
 import { TEXT } from './text';
 
@@ -28,7 +28,7 @@ let onChange: () => void = () => {};
 
 function groupTileHtml(book: BookId, group: BookGroup, index: number): string {
   const isOn = selection.bookChoices[book].groups.includes(index);
-  return `<button class="c st tg${isOn ? ' on' : ''}" style="--i: ${index}"${index >= VISIBLE_TILES ? ' data-far' : ''} data-group-toggle="${book} ${index}" aria-pressed="${isOn}"><em>${escapeHtml(group.name)}</em><span>${TEXT.scriptLabel.kanji}</span><small>${group.itemIds.length}</small></button>`;
+  return `<button class="c st tg${isOn ? ' on' : ''}" data-i="${index}"${index >= VISIBLE_TILES ? ' data-far' : ''} data-group-toggle="${book} ${index}" aria-pressed="${isOn}"><em>${escapeHtml(group.name)}</em><span>${TEXT.scriptLabel.kanji}</span><small>${group.itemIds.length}</small></button>`;
 }
 
 function bookColumnHtml(book: BookId): string {
@@ -43,6 +43,7 @@ export function renderBooks(): void {
   const container = byId('book-rows');
   const scroll = [...container.querySelectorAll('.book-groups')].map((column) => column.scrollTop);
   container.innerHTML = `<div class="cols">${BOOKS.map(bookColumnHtml).join('')}</div>`;
+  applyTileIndexes(container);
   container.querySelectorAll('.book-groups').forEach((column, i) => {
     column.scrollTop = scroll[i] ?? 0;
   });

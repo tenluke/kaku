@@ -17,7 +17,7 @@ import { loadStrokesFor, strokesOf } from '../practice/strokeData';
 import { kanjiResults } from '../practice/kanjiWords';
 import { kanaResults, romaji } from '../practice/words';
 import { askConfirmation } from './dialog';
-import { byId, escapeHtml } from './dom';
+import { byId, escapeHtml, pressesFocusedButton } from './dom';
 import {
   BOX_SIZE,
   boxColumns,
@@ -81,6 +81,7 @@ let finished = false; // the current item has been passed, failed or skipped
 let strokeCountShown = false; // the first press of Hint tells the stroke count
 let referenceStrokes: ReferenceStroke[] = [];
 let lastBoxPercents: number[] = []; // each box's score at the last check
+let onResult: (result: SessionResult) => void = () => {};
 let onSessionEnd: (results: SessionResult[]) => void = () => {};
 
 const actions = byId('actions');
@@ -239,7 +240,14 @@ function giveHint(): void {
   updateHintButton();
 }
 
+/** Hands over the last result. Only now is it final: until you go on, "I was right" changes it. */
+function handOverLastResult(): void {
+  const last = results[results.length - 1];
+  if (last) onResult(last);
+}
+
 function next(): void {
+  handOverLastResult();
   index++;
   if (index < items.length) loadItem();
   else onSessionEnd(results);
@@ -254,7 +262,11 @@ function markLastCorrect(): void {
 }
 
 function endEarly(): void {
-  askConfirmation(TEXT.endSessionQuestion, TEXT.endSession, () => onSessionEnd(results));
+  askConfirmation(TEXT.endSessionQuestion, TEXT.endSession, () => {
+    // Answered but not gone on yet: the earlier ones are handed over already.
+    if (finished) handOverLastResult();
+    onSessionEnd(results);
+  });
 }
 
 /** Loads the stroke data the items need (kanji levels on first use), then starts. */
@@ -270,6 +282,7 @@ export async function startSession(sessionItems: PracticeItem[]): Promise<void> 
 /** Enter/Space checks (or goes to the next item once answered); H shows a hint; Escape ends. */
 export function handlePracticeKey(event: KeyboardEvent): void {
   if (event.key === 'Escape') endEarly();
+  else if (pressesFocusedButton(event)) return;
   else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
     if (finished) next();
@@ -277,7 +290,12 @@ export function handlePracticeKey(event: KeyboardEvent): void {
   } else if (event.key === 'h' || event.key === 'H') giveHint();
 }
 
-export function initPractice(whenSessionEnds: (results: SessionResult[]) => void): void {
+/** `whenResult` gets each result once it is final, `whenSessionEnds` all of them at the end. */
+export function initPractice(
+  whenResult: (result: SessionResult) => void,
+  whenSessionEnds: (results: SessionResult[]) => void,
+): void {
+  onResult = whenResult;
   onSessionEnd = whenSessionEnds;
   initDrawing();
   byId('undo-button').addEventListener('click', undoStroke);
