@@ -16,6 +16,7 @@ import { initBackup, showBackup } from './ui/backup';
 import { handleCardsKey, initCards, startCards, type CardRate } from './ui/cards';
 import { closeHelp, initHelp, isHelpOpen } from './ui/help';
 import { addAppIcons } from './ui/icons';
+import { hasModifier, isConvertingText } from './ui/keys';
 import { initProgress, showProgress } from './ui/progress';
 import { initResults, showResults } from './ui/results';
 import { closeMoreMenu, initMenu } from './ui/screens';
@@ -104,6 +105,7 @@ function endCards(results: SessionResult[]): void {
 }
 
 function onKeyDown(event: KeyboardEvent): void {
+  if (isConvertingText(event)) return;
   if (event.key === 'Escape') closeMoreMenu();
   if (isAboutOpen()) {
     if (event.key === 'Escape') closeAbout();
@@ -117,6 +119,7 @@ function onKeyDown(event: KeyboardEvent): void {
     handleDialogKey(event);
     return;
   }
+  if (hasModifier(event)) return; // e.g. Ctrl+2 switches browser tabs, it doesn't answer a card
   const typing = event.target instanceof HTMLInputElement;
   if (!byId('practice-screen').hidden && !typing) handlePracticeKey(event);
   else if (!byId('cards-screen').hidden) handleCardsKey(event);

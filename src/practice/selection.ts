@@ -171,6 +171,13 @@ export const allowedItems = (tab: SetupTab, selection: Selection, sources: Sourc
   pickerGroups(tab, selection, sources).flatMap((group) => group.items);
 
 /**
+ * Whether "Save as list" belongs on this tab: on the Kana and Kanji tabs, once a main list
+ * (Hiragana … N1) is on and gives characters. What is switched off in the picker doesn't count.
+ */
+export const offersSaveAsList = (tab: SetupTab, selection: Selection, sources: Sources): boolean =>
+  tab !== 'custom' && allowedItems(tab, selection, sources).length > 0;
+
+/**
  * The characters a session on this tab would practise. A character in two chosen groups (or
  * a group and the chosen list) is practised once.
  */

@@ -46,6 +46,12 @@ export const HIRAGANA_VOICED_ROWS: readonly (readonly KanaEntry[])[] = [
 
 export const HIRAGANA_VOICED: readonly KanaEntry[] = HIRAGANA_VOICED_ROWS.flat();
 
+/**
+ * ぢ and づ sound the same as the far more common じ and ず, so "ji" or "zu" alone doesn't say which
+ * one to write. They are ち (chi) and つ (tsu) with ゛: that tells them apart.
+ */
+export const SAME_SOUND_BASES: Readonly<Record<string, string>> = { ぢ: 'chi', づ: 'tsu' };
+
 /** Digraphs: one of these kana + small ゃ, ゅ or ょ, e.g. き + ゃ = きゃ (kya). */
 export const DIGRAPH_BASES: readonly KanaEntry[] = pair(
   'きしちにひみりぎじびぴ',

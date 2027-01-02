@@ -5,6 +5,8 @@ import type { KanjiRecord } from './items';
 import { ALL_KANJI } from './kanjiData';
 import { defaultSettings } from '../storage/savedData';
 import {
+  allowedItems,
+  offersSaveAsList,
   pickerGroups,
   practicePool,
   selectOnlyList,
@@ -70,6 +72,39 @@ describe('pickerGroups', () => {
     expect(hiragana?.rows?.flat()).toEqual(hiragana?.items);
     for (const group of pickerGroups('kanji', selection, sources))
       expect(group.rows).toBeUndefined();
+  });
+});
+
+describe('offersSaveAsList', () => {
+  it('needs a main list that is on, per tab', () => {
+    const selection = defaultSelection();
+    expect(offersSaveAsList('kana', selection, sources)).toBe(true);
+    selection.scripts.hiragana = false;
+    expect(offersSaveAsList('kana', selection, sources)).toBe(false);
+    expect(offersSaveAsList('kanji', selection, sources)).toBe(true);
+    selection.levels[5] = false;
+    expect(offersSaveAsList('kanji', selection, sources)).toBe(false);
+  });
+
+  it('is not offered for a script without any of its sets', () => {
+    const selection = defaultSelection();
+    selection.kanaSets.hiragana.basic = false;
+    expect(offersSaveAsList('kana', selection, sources)).toBe(false);
+  });
+
+  it('stays when every character is switched off in the picker', () => {
+    const selection = defaultSelection();
+    const ids = allowedItems('kana', selection, sources).map((item) => item.id);
+    toggleExcluded(selection, 'kana', ids, false);
+    expect(practicePool('kana', selection, sources)).toHaveLength(0);
+    expect(offersSaveAsList('kana', selection, sources)).toBe(true);
+  });
+
+  it('is never offered on the Lists tab', () => {
+    const selection = defaultSelection();
+    selection.bookChoices.rtk1 = { on: true, groups: [0] };
+    const withBooks = { ...sources, books: { rtk1: rtkGroups(rtkFrames(kanji)) } };
+    expect(offersSaveAsList('custom', selection, withBooks)).toBe(false);
   });
 });
 

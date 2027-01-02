@@ -47,6 +47,7 @@ import {
   TEXT,
   triesLeftText,
   wrongBoxesText,
+  writingPrompt,
 } from './text';
 
 /* One practice session: draw each item, check it, see the answer, go to the next. */
@@ -136,7 +137,7 @@ function loadItem(): void {
     item.word && (item.script === 'kanji' ? item.word.kana : romaji(item.word.kana));
   byId('prompt-text').innerHTML = item.word
     ? `${escapeHtml(wordPrompt ?? '')}<small class="prompt-meaning">${escapeHtml(item.word.meaning)}</small>`
-    : escapeHtml(item.prompt);
+    : escapeHtml(writingPrompt(item));
   byId('progress-text').textContent = progressLabel(index, items.length);
   setProgress(index);
   showMessage(TEXT.drawFromMemory);
