@@ -1,4 +1,5 @@
 import type { Stroke } from '../checking/geometry';
+import { pressAction, type DrawingPointer } from './pointers';
 
 /*
  * The drawing area: a canvas for your strokes, and an SVG on top for the guide lines,
@@ -42,6 +43,7 @@ let height = BOX_SIZE;
 let columns = 1;
 let strokes: DrawnPoint[][] = [];
 let activeStroke: DrawnPoint[] | null = null;
+let activePointer: DrawingPointer | null = null; // the finger, pen or mouse drawing it
 let locked = false;
 let layers: SVGGElement[] = [];
 
@@ -309,13 +311,20 @@ export function revealAnswer(allStrokes: readonly ReferenceStroke[]): void {
 export function initDrawing(): void {
   stage.addEventListener('pointerdown', (event) => {
     if (locked) return;
+    const action = pressAction(activeStroke && activePointer, event);
+    if (action === 'ignore') return;
     event.preventDefault();
+    if (action === 'takeOver') {
+      strokes = strokes.filter((stroke) => stroke !== activeStroke);
+      redraw();
+    }
+    activePointer = { pointerId: event.pointerId, pointerType: event.pointerType };
     stage.setPointerCapture(event.pointerId);
     activeStroke = [pointFromEvent(event)];
     strokes.push(activeStroke);
   });
   stage.addEventListener('pointermove', (event) => {
-    if (!activeStroke) return;
+    if (!activeStroke || event.pointerId !== activePointer?.pointerId) return;
     const last = activeStroke[activeStroke.length - 1] as DrawnPoint;
     const point = pointFromEvent(event, last);
     // Skip tiny moves: they add points without changing the line.
@@ -324,14 +333,16 @@ export function initDrawing(): void {
       redraw();
     }
   });
-  const endStroke = () => {
-    if (!activeStroke) return;
+  const endStroke = (event: PointerEvent) => {
+    if (!activeStroke || event.pointerId !== activePointer?.pointerId) return;
     if (activeStroke.length < 2) strokes.pop(); // a tap, not a stroke
     activeStroke = null;
     redraw();
   };
   stage.addEventListener('pointerup', endStroke);
   stage.addEventListener('pointercancel', endStroke);
+  // However a press ends, this comes: a missed release can't block the next finger.
+  stage.addEventListener('lostpointercapture', endStroke);
   // The CSS (touch-action: none) already asks the browser not to scroll or zoom from inside
   // the drawing area, but some phone browsers scroll anyway. Refusing the touch itself works
   // everywhere; `passive: false` is what allows preventDefault() here.

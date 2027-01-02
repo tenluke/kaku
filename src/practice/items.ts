@@ -2,6 +2,7 @@ import {
   DIGRAPH_BASES,
   HIRAGANA_BASIC_ROWS,
   HIRAGANA_VOICED_ROWS,
+  SAME_SOUND_BASES,
   SMALL_YA_YU_YO,
   type KanaEntry,
 } from '../data/kana';
@@ -24,6 +25,8 @@ export interface PracticeItem {
   characters: string[];
   /** What you are asked to draw: romaji for kana, meanings for kanji. */
   prompt: string;
+  /** For ぢ and づ: the kana they come from ("chi"), as じ and ず have the same prompt. */
+  madeFrom?: string;
   kanaSet?: KanaSet;
   jlpt?: JlptLevel;
   /** Frame number in Remembering the Kanji (6th edition), for kanji outside the JLPT lists. */
@@ -60,7 +63,15 @@ function kanaItem(
   prompt: string,
 ): PracticeItem {
   const characters = script === 'katakana' ? hiragana.map(toKatakana) : hiragana;
-  return { id: makeId(script, characters), script, characters, prompt, kanaSet };
+  const madeFrom = SAME_SOUND_BASES[hiragana.join('')];
+  return {
+    id: makeId(script, characters),
+    script,
+    characters,
+    prompt,
+    kanaSet,
+    ...(madeFrom ? { madeFrom } : {}),
+  };
 }
 
 /**

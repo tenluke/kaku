@@ -103,6 +103,7 @@ export const TEXT = {
   notSavedWarning:
     ' This browser doesn’t allow saving, so it will be lost when you close the page.',
   deleteList: 'Delete',
+  replaceList: 'Replace',
   saveListHint: 'Change the characters, then press “Save as list”.',
   backup: {
     chooseExportFirst: 'Choose what to export first.',
@@ -279,6 +280,21 @@ export const listSavedText = (
   replaced: boolean,
 ): string => `${replaced ? 'Updated' : 'Saved'} “${name}” in “${main}” (${count} characters).`;
 
+const characterCount = (count: number): string =>
+  `${count} ${count === 1 ? 'character' : 'characters'}`;
+
+/**
+ * Asked before "Save as list" replaces a sublist that isn't the one being edited. `newCount` can
+ * be more than was picked: saving from the Kana tab keeps the list's kanji, and the other way round.
+ */
+export const replaceListQuestion = (
+  main: string,
+  name: string,
+  oldCount: number,
+  newCount: number,
+): string =>
+  `“${main}” already has a sublist “${name}”. Replace it? It has ${characterCount(oldCount)} now and will have ${newCount}.`;
+
 export const sublistCountText = (count: number): string =>
   `${count} ${count === 1 ? 'sublist' : 'sublists'}`;
 
@@ -390,6 +406,10 @@ export const strokeCountText = (counts: readonly number[]): string => {
 };
 
 export const hintLabel = (used: number, total: number): string => `Hint (${used}/${total})`;
+
+/** What to write, e.g. "ka" or "day, sun"; for ぢ "ji (from chi)", as "ji" alone is also じ. */
+export const writingPrompt = (item: { prompt: string; madeFrom?: string }): string =>
+  item.madeFrom ? `${item.prompt} (from ${item.madeFrom})` : item.prompt;
 
 export const attemptLabel = (attempt: number, max: number): string => `Attempt ${attempt} / ${max}`;
 

@@ -12,6 +12,7 @@ import {
 } from '../practice/items';
 import {
   JLPT_LEVELS,
+  offersSaveAsList,
   pickerGroups,
   practicePool,
   toggleExcluded,
@@ -42,7 +43,9 @@ import { wordItem, type Word } from '../practice/words';
 import { CHOICES } from '../flashcards/cards';
 import type { AskFor, Exercise, SavedSettings, SubList } from '../storage/savedData';
 import { store } from './appStore';
+import { askConfirmation } from './dialog';
 import { byId, escapeHtml, flashMessage, flashPress, showLastingMessage } from './dom';
+import { isConvertingText } from './keys';
 import { pickerGroupHtml } from './pickerHtml';
 import { initSavedLists, renderSavedLists } from './savedLists';
 import { highlightTab, showScreen } from './screens';
@@ -51,6 +54,7 @@ import {
   editingListText,
   listSavedText,
   pickerToggleLabel,
+  replaceListQuestion,
   setupSentence,
   TEXT,
   type PractisedKind,
@@ -203,8 +207,7 @@ function render(save = true): void {
   }
   renderMainListMenu();
   if (!picker.hidden) renderPicker();
-  // Lists are made on the Kana and Kanji tabs; the Lists tab is for choosing them.
-  byId('save-list-row').hidden = picker.hidden || tab === 'custom';
+  byId('save-list-row').hidden = picker.hidden || !offersSaveAsList(tab, selection, sources());
   pickerToggle.textContent = pickerToggleLabel(selected, total);
   byId('words-status').textContent = wordsProblem();
   byId('setup-sentence').textContent = selected
@@ -313,6 +316,10 @@ function renderMainListMenu(): void {
   newMainInput.hidden = mainMenu.value !== NEW_MAIN;
 }
 
+// The sublist opened with "Edit": saving over that one is meant, so it needs no question. Another
+// tab shows other characters, so changing tabs ends it.
+let editing: { main: string; name: string } | null = null;
+
 const chosenMainName = (): string =>
   mainMenu.value === NEW_MAIN ? newMainInput.value : mainMenu.value;
 
@@ -324,6 +331,7 @@ function editSublist(main: string, sub: SubList): void {
   const editTab = editTabFor(sub.itemIds);
   selectOnlyList(selection, editTab, sub.itemIds, sources());
   showSetup(editTab);
+  editing = { main, name: sub.name };
   setPickerOpen(true);
   mainMenu.value = main;
   newMainInput.hidden = true;
@@ -333,8 +341,11 @@ function editSublist(main: string, sub: SubList): void {
   showLastingMessage(byId('list-status'), editingListText(sub.name, kept, otherTab));
 }
 
-/** Saves the characters picked on this tab as a sublist (one with the same name is updated). */
-function saveCurrentAsList(): void {
+/**
+ * Saves the characters picked on this tab as a sublist. One with the same name is replaced, after
+ * a question unless it is the one being edited (`mayReplace`: the question was answered).
+ */
+function saveCurrentAsList(mayReplace = false): void {
   const nameInput = byId<HTMLInputElement>('list-name');
   const status = byId('list-status');
   const mainName = chosenMainName().trim();
@@ -347,7 +358,19 @@ function saveCurrentAsList(): void {
     ...pool().map((item) => item.id),
     ...kept,
   ]);
+  if (outcome.kind === 'replaced' && existing && !mayReplace) {
+    const isEdited = editing?.main === outcome.main && editing.name === outcome.name;
+    if (!isEdited) {
+      askConfirmation(
+        replaceListQuestion(outcome.main, outcome.name, existing.itemIds.length, outcome.count),
+        TEXT.replaceList,
+        () => saveCurrentAsList(true),
+      );
+      return;
+    }
+  }
   if (outcome.kind === 'added' || outcome.kind === 'replaced') {
+    editing = null;
     store.data.lists = outcome.lists;
     const saved = store.save();
     nameInput.value = '';
@@ -380,7 +403,10 @@ function showTabBoxes(): void {
 
 /** Opens the Kana, Kanji or Custom tab. Each tab keeps its own choices. */
 export function showSetup(newTab: SetupTab = tab): void {
-  if (newTab !== tab) showLastingMessage(byId('list-status'), ''); // messages belong to one tab
+  if (newTab !== tab) {
+    showLastingMessage(byId('list-status'), ''); // messages belong to one tab
+    editing = null;
+  }
   tab = newTab;
   showTabBoxes();
   showScreen('setup-screen');
@@ -483,13 +509,12 @@ export function initSetup(onStart: (items: PracticeItem[]) => void): void {
     newMainInput.hidden = mainMenu.value !== NEW_MAIN;
     if (!newMainInput.hidden) newMainInput.focus();
   });
-  byId('save-list').addEventListener('click', saveCurrentAsList);
-  newMainInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') saveCurrentAsList();
-  });
-  byId('list-name').addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') saveCurrentAsList();
-  });
+  byId('save-list').addEventListener('click', () => saveCurrentAsList());
+  const saveOnEnter = (event: KeyboardEvent) => {
+    if (event.key === 'Enter' && !isConvertingText(event)) saveCurrentAsList();
+  };
+  newMainInput.addEventListener('keydown', saveOnEnter);
+  byId('list-name').addEventListener('keydown', saveOnEnter);
   startButton.addEventListener('click', () => {
     const items = newSessionItems();
     if (items.length) onStart(items);
@@ -512,6 +537,7 @@ export function reloadSettings(): void {
   Object.assign(takeAll, settings.takeAll);
   exercise = settings.exercise;
   askFor = settings.askFor;
+  editing = null;
   showLastingMessage(byId('list-status'), '');
 }
 
